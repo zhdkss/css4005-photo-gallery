@@ -1,0 +1,41 @@
+21:20:13 before: ci-dias-abris-5261-5xx-above-5-per-min	ALARM ci-dias-abris-5261-unhealthy-targets	ALARM 
+deployment.apps/photo-gallery scaled
+
+21:21:09 ci-dias-abris-5261-5xx-above-5-per-min	OK ci-dias-abris-5261-unhealthy-targets	OK 
+21:21:40 ci-dias-abris-5261-5xx-above-5-per-min	OK ci-dias-abris-5261-unhealthy-targets	OK 
+21:22:11 ci-dias-abris-5261-5xx-above-5-per-min	OK ci-dias-abris-5261-unhealthy-targets	OK 
+21:22:42 ci-dias-abris-5261-5xx-above-5-per-min	OK ci-dias-abris-5261-unhealthy-targets	OK 
+21:23:14 ci-dias-abris-5261-5xx-above-5-per-min	OK ci-dias-abris-5261-unhealthy-targets	OK 
+21:23:46 ci-dias-abris-5261-5xx-above-5-per-min	OK ci-dias-abris-5261-unhealthy-targets	OK 
+21:24:17 ci-dias-abris-5261-5xx-above-5-per-min	ALARM ci-dias-abris-5261-unhealthy-targets	OK 
+21:24:48 ci-dias-abris-5261-5xx-above-5-per-min	ALARM ci-dias-abris-5261-unhealthy-targets	ALARM 
+horizontalpodautoscaler.autoscaling/photo-gallery patched
+
+deployment.apps/photo-gallery scaled
+
+21:25:38 scaled back to 2
+21:25:41 ci-dias-abris-5261-5xx-above-5-per-min	ALARM ci-dias-abris-5261-unhealthy-targets	ALARM 
+21:26:05 ci-dias-abris-5261-5xx-above-5-per-min	ALARM ci-dias-abris-5261-unhealthy-targets	ALARM 
+21:26:30 ci-dias-abris-5261-5xx-above-5-per-min	ALARM ci-dias-abris-5261-unhealthy-targets	ALARM 
+21:26:54 ci-dias-abris-5261-5xx-above-5-per-min	ALARM ci-dias-abris-5261-unhealthy-targets	ALARM 
+21:27:18 ci-dias-abris-5261-5xx-above-5-per-min	ALARM ci-dias-abris-5261-unhealthy-targets	ALARM 
+21:27:42 ci-dias-abris-5261-5xx-above-5-per-min	ALARM ci-dias-abris-5261-unhealthy-targets	ALARM 
+21:28:06 ci-dias-abris-5261-5xx-above-5-per-min	ALARM ci-dias-abris-5261-unhealthy-targets	ALARM 
+21:28:30 ci-dias-abris-5261-5xx-above-5-per-min	ALARM ci-dias-abris-5261-unhealthy-targets	ALARM 
+21:28:54 ci-dias-abris-5261-5xx-above-5-per-min	ALARM ci-dias-abris-5261-unhealthy-targets	OK 
+21:29:18 ci-dias-abris-5261-5xx-above-5-per-min	ALARM ci-dias-abris-5261-unhealthy-targets	OK 
+21:29:42 ci-dias-abris-5261-5xx-above-5-per-min	ALARM ci-dias-abris-5261-unhealthy-targets	OK 
+21:30:06 ci-dias-abris-5261-5xx-above-5-per-min	OK ci-dias-abris-5261-unhealthy-targets	OK 
+
+### alarm history (state changes)
+2026-12-05T21:28:43.598000+05:00	ci-dias-abris-5261-unhealthy-targets	Alarm updated from ALARM to OK
+2026-12-05T21:24:43.591000+05:00	ci-dias-abris-5261-unhealthy-targets	Alarm updated from OK to ALARM
+2026-12-05T21:20:43.591000+05:00	ci-dias-abris-5261-unhealthy-targets	Alarm updated from ALARM to OK
+2026-12-05T21:19:43.593000+05:00	ci-dias-abris-5261-unhealthy-targets	Alarm updated from OK to ALARM
+None
+2026-12-05T21:29:53.102000+05:00	ci-dias-abris-5261-5xx-above-5-per-min	Alarm updated from ALARM to OK
+2026-12-05T21:23:53.099000+05:00	ci-dias-abris-5261-5xx-above-5-per-min	Alarm updated from OK to ALARM
+2026-12-05T21:20:53.112000+05:00	ci-dias-abris-5261-5xx-above-5-per-min	Alarm updated from ALARM to OK
+2026-12-05T21:18:53.102000+05:00	ci-dias-abris-5261-5xx-above-5-per-min	Alarm updated from OK to ALARM
+None
+### SNS topic subscriptions

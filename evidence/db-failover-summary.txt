@@ -1,0 +1,13 @@
+DB failover drill 2026-12-05 (times UTC+5)
+  21:15:05  stop primary i-055df11aa7b000682 (10.80.20.10), wait until stopped      37 s
+  21:15:42  promote replica 10.80.21.10 (STOP REPLICA; RESET REPLICA ALL;
+            super_read_only/read_only OFF, persisted)                             20 s
+  21:16:02  script step "re-point mysql EndpointSlice" FAILED: scripts/kctl.sh lost the
+            quoting of the JSON patch (bash brace expansion on the remote side). Fixed
+            (printf %q) and the same patch was run by hand at 21:16:44.
+  21:17:06  /readyz 200 through the ALB
+  TOTAL measured (stop -> app ready):  121 s, of which ~42 s were the script bug
+                                       (target RTO 4 h = 14400 s)
+  marker row written 2 s before the stop (id 17421): present after failover -> no data loss
+  new write after failover (id 17422): accepted by the promoted replica
+Old primary stays STOPPED: rebuild it as the new replica (terraform apply -replace) before failing back.

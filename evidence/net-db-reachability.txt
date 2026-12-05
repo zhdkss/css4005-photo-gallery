@@ -1,0 +1,6 @@
+### from the internet: TCP 3306 to the ALB DNS name (the DB has no public IP at all)
+BLOCKED (timeout)
+### from the public tier (NAT instance i-01afd7cd3058f9edd, 10.80.0.39) to mysql-primary 10.80.20.10:3306
+BLOCKED
+### from the app tier (k3s server 10.80.10.10) to 10.80.20.10:3306 (allowed by sg-db + NACL)
+OPEN

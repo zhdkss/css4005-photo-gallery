@@ -1,0 +1,228 @@
+{
+  "ci" = {
+    "Statement" = [
+      {
+        "Action" = "ecr:GetAuthorizationToken"
+        "Effect" = "Allow"
+        "Resource" = "*"
+        "Sid" = "EcrLogin"
+      },
+      {
+        "Action" = [
+          "ecr:UploadLayerPart",
+          "ecr:PutImage",
+          "ecr:InitiateLayerUpload",
+          "ecr:DescribeImages",
+          "ecr:DescribeImageScanFindings",
+          "ecr:CompleteLayerUpload",
+          "ecr:BatchGetImage",
+          "ecr:BatchCheckLayerAvailability",
+        ]
+        "Effect" = "Allow"
+        "Resource" = "arn:aws:ecr:us-east-1:463119698991:repository/ci-dias-abris-5261/photo-gallery"
+        "Sid" = "PushOwnImage"
+      },
+      {
+        "Action" = "s3:PutObject"
+        "Effect" = "Allow"
+        "Resource" = "arn:aws:s3:::ci-dias-abris-5261-photos/deploy/*"
+        "Sid" = "UploadRenderedManifests"
+      },
+      {
+        "Action" = "ssm:SendCommand"
+        "Condition" = {
+          "StringEquals" = {
+            "ssm:resourceTag/Role" = "k3s-server"
+          }
+        }
+        "Effect" = "Allow"
+        "Resource" = "arn:aws:ec2:us-east-1:463119698991:instance/*"
+        "Sid" = "RunDeployOnK3sServerOnly"
+      },
+      {
+        "Action" = "ssm:SendCommand"
+        "Effect" = "Allow"
+        "Resource" = "arn:aws:ssm:us-east-1::document/AWS-RunShellScript"
+        "Sid" = "RunShellDocument"
+      },
+      {
+        "Action" = [
+          "ssm:GetCommandInvocation",
+          "elasticloadbalancing:DescribeLoadBalancers",
+          "ec2:DescribeInstances",
+        ]
+        "Effect" = "Allow"
+        "Resource" = "*"
+        "Sid" = "ReadCommandResult"
+      },
+    ]
+    "Version" = "2012-10-17"
+  }
+  "db" = {
+    "Statement" = [
+      {
+        "Action" = [
+          "ssm:GetParameters",
+          "ssm:GetParameter",
+        ]
+        "Effect" = "Allow"
+        "Resource" = [
+          "arn:aws:ssm:us-east-1:463119698991:parameter/ci-dias-abris-5261/db/*",
+          "arn:aws:ssm:us-east-1:463119698991:parameter/ci-dias-abris-5261/clickhouse/*",
+        ]
+        "Sid" = "ReadDbSecrets"
+      },
+      {
+        "Action" = "kms:Decrypt"
+        "Condition" = {
+          "StringEquals" = {
+            "kms:ViaService" = "ssm.us-east-1.amazonaws.com"
+          }
+        }
+        "Effect" = "Allow"
+        "Resource" = "*"
+        "Sid" = "DecryptSecureStringsViaSsmOnly"
+      },
+      {
+        "Action" = [
+          "s3:PutObject",
+          "s3:GetObject",
+        ]
+        "Effect" = "Allow"
+        "Resource" = "arn:aws:s3:::ci-dias-abris-5261-photos/backups/*"
+        "Sid" = "LogicalBackups"
+      },
+      {
+        "Action" = "s3:ListBucket"
+        "Condition" = {
+          "StringLike" = {
+            "s3:prefix" = "backups/*"
+          }
+        }
+        "Effect" = "Allow"
+        "Resource" = "arn:aws:s3:::ci-dias-abris-5261-photos"
+        "Sid" = "ListBackups"
+      },
+      {
+        "Action" = [
+          "logs:PutLogEvents",
+          "logs:DescribeLogStreams",
+          "logs:DescribeLogGroups",
+          "logs:CreateLogStream",
+        ]
+        "Effect" = "Allow"
+        "Resource" = "arn:aws:logs:us-east-1:463119698991:log-group:/ci-dias-abris-5261/*"
+        "Sid" = "ShipDbLogs"
+      },
+      {
+        "Action" = "cloudwatch:PutMetricData"
+        "Condition" = {
+          "StringEquals" = {
+            "cloudwatch:namespace" = "ci-dias-abris-5261/MySQL"
+          }
+        }
+        "Effect" = "Allow"
+        "Resource" = "*"
+        "Sid" = "PublishDbMetrics"
+      },
+    ]
+    "Version" = "2012-10-17"
+  }
+  "node" = {
+    "Statement" = [
+      {
+        "Action" = [
+          "ssm:GetParameters",
+          "ssm:GetParameter",
+        ]
+        "Effect" = "Allow"
+        "Resource" = [
+          "arn:aws:ssm:us-east-1:463119698991:parameter/ci-dias-abris-5261/k3s/*",
+          "arn:aws:ssm:us-east-1:463119698991:parameter/ci-dias-abris-5261/db/app_rw",
+          "arn:aws:ssm:us-east-1:463119698991:parameter/ci-dias-abris-5261/clickhouse/analytics",
+          "arn:aws:ssm:us-east-1:463119698991:parameter/ci-dias-abris-5261/app/*",
+        ]
+        "Sid" = "ReadOwnAppSecrets"
+      },
+      {
+        "Action" = "kms:Decrypt"
+        "Condition" = {
+          "StringEquals" = {
+            "kms:ViaService" = "ssm.us-east-1.amazonaws.com"
+          }
+        }
+        "Effect" = "Allow"
+        "Resource" = "*"
+        "Sid" = "DecryptSecureStringsViaSsmOnly"
+      },
+      {
+        "Action" = [
+          "ecr:GetDownloadUrlForLayer",
+          "ecr:BatchGetImage",
+          "ecr:BatchCheckLayerAvailability",
+        ]
+        "Effect" = "Allow"
+        "Resource" = "arn:aws:ecr:us-east-1:463119698991:repository/ci-dias-abris-5261/photo-gallery"
+        "Sid" = "PullOwnImage"
+      },
+      {
+        "Action" = "ecr:GetAuthorizationToken"
+        "Effect" = "Allow"
+        "Resource" = "*"
+        "Sid" = "EcrLogin"
+      },
+      {
+        "Action" = [
+          "s3:PutObject",
+          "s3:GetObject",
+          "s3:DeleteObject",
+        ]
+        "Effect" = "Allow"
+        "Resource" = "arn:aws:s3:::ci-dias-abris-5261-photos/items/*"
+        "Sid" = "PhotosPrefixReadWrite"
+      },
+      {
+        "Action" = "s3:GetObject"
+        "Effect" = "Allow"
+        "Resource" = [
+          "arn:aws:s3:::ci-dias-abris-5261-photos/deploy/*",
+          "arn:aws:s3:::ci-dias-abris-5261-photos/bootstrap/*",
+        ]
+        "Sid" = "DeployAndBootstrapFilesRead"
+      },
+      {
+        "Action" = "s3:ListBucket"
+        "Condition" = {
+          "StringLike" = {
+            "s3:prefix" = [
+              "",
+              "items/*",
+              "deploy/*",
+              "bootstrap/*",
+            ]
+          }
+        }
+        "Effect" = "Allow"
+        "Resource" = "arn:aws:s3:::ci-dias-abris-5261-photos"
+        "Sid" = "ListOwnPrefixes"
+      },
+      {
+        "Action" = [
+          "logs:PutLogEvents",
+          "logs:DescribeLogStreams",
+          "logs:CreateLogStream",
+        ]
+        "Effect" = "Allow"
+        "Resource" = "arn:aws:logs:us-east-1:463119698991:log-group:/ci-dias-abris-5261/*"
+        "Sid" = "ShipPodLogs"
+      },
+      {
+        "Action" = "sns:Publish"
+        "Effect" = "Allow"
+        "Resource" = "arn:aws:sns:us-east-1:463119698991:ci-dias-abris-5261-alerts"
+        "Sid" = "AlertmanagerToSns"
+      },
+    ]
+    "Version" = "2012-10-17"
+  }
+}

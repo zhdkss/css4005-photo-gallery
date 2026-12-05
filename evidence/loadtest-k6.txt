@@ -1,0 +1,52 @@
+Unable to find image 'grafana/k6:latest' locally
+latest: Pulling from grafana/k6
+44136fa355b3: Already exists
+b46f6d67c0bc: Pulling fs layer
+2fdc73d4d0db: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
+4f4fb700ef54: Already exists
+4f4fb700ef54: Pull complete
+ca3bf2ad0d23: Download complete
+b46f6d67c0bc: Download complete
+b46f6d67c0bc: Pull complete
+2fdc73d4d0db: Download complete
+2fdc73d4d0db: Pull complete
+Digest: sha256:3d8e5c7f1d53ec59408c2ffbd9943602a0985ffcbd4a2430ec00f3ffca89796e
+Status: Downloaded newer image for grafana/k6:latest
+
+
+  █ THRESHOLDS 
+
+    http_req_duration
+    ✓ 'p(95)<1500' p(95)=366.83ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 172997  213.57475/s
+    checks_succeeded...: 100.00% 172997 out of 172997
+    checks_failed......: 0.00%   0 out of 172997
+
+    ✓ status < 500
+
+    HTTP
+    http_req_duration..............: avg=215.98ms p(90)=252ms    p(95)=366.83ms max=7.43s
+      { expected_response:true }...: avg=215.98ms p(90)=252ms    p(95)=366.83ms max=7.43s
+    http_req_failed................: 0.00%  0 out of 172997
+    http_reqs......................: 172997 213.57475/s
+
+    EXECUTION
+    iteration_duration.............: avg=417.22ms p(90)=455.13ms p(95)=570.86ms max=7.63s
+    iterations.....................: 172997 213.57475/s
+    vus............................: 1      min=0           max=150
+    vus_max........................: 150    min=150         max=150
+
+    NETWORK
+    data_received..................: 332 MB 410 kB/s
+    data_sent......................: 11 MB  13 kB/s
+
+
+

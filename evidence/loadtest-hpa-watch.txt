@@ -1,0 +1,136 @@
+### 20:23:27
+photo-gallery   Deployment/photo-gallery   cpu: 5%/60%   2     8     2     50m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      2 Running 
+### 20:24:03
+photo-gallery   Deployment/photo-gallery   cpu: 6%/60%   2     8     2     51m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      2 Running 
+### 20:24:39
+photo-gallery   Deployment/photo-gallery   cpu: 14%/60%   2     8     2     51m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      2 Running 
+### 20:25:15
+photo-gallery   Deployment/photo-gallery   cpu: 301%/60%   2     8     6     52m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      8 Running 
+### 20:25:50
+photo-gallery   Deployment/photo-gallery   cpu: 153%/60%   2     8     8     52m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      8 Running 
+### 20:26:26
+photo-gallery   Deployment/photo-gallery   cpu: 133%/60%   2     8     8     53m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      8 Running 
+### 20:27:03
+photo-gallery   Deployment/photo-gallery   cpu: 129%/60%   2     8     8     54m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      8 Running 
+### 20:27:40
+photo-gallery   Deployment/photo-gallery   cpu: 131%/60%   2     8     8     54m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      8 Running 
+### 20:28:17
+photo-gallery   Deployment/photo-gallery   cpu: 151%/60%   2     8     8     55m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      8 Running 
+### 20:28:53
+photo-gallery   Deployment/photo-gallery   cpu: 132%/60%   2     8     8     55m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      8 Running 
+### 20:29:29
+photo-gallery   Deployment/photo-gallery   cpu: 62%/60%   2     8     8     56m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      8 Running 
+### 20:30:05
+photo-gallery   Deployment/photo-gallery   cpu: 9%/60%   2     8     8     57m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      8 Running 
+### 20:30:40
+photo-gallery   Deployment/photo-gallery   cpu: 9%/60%   2     8     8     57m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      8 Running 
+### 20:31:15
+photo-gallery   Deployment/photo-gallery   cpu: 10%/60%   2     8     8     58m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      8 Running 
+### 20:31:50
+photo-gallery   Deployment/photo-gallery   cpu: 9%/60%   2     8     8     58m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      8 Running 
+### 20:32:26
+photo-gallery   Deployment/photo-gallery   cpu: 9%/60%   2     8     8     59m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      8 Running 
+### 20:33:02
+photo-gallery   Deployment/photo-gallery   cpu: 79%/60%   2     8     4     60m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      1 Pending       6 Running 
+### 20:33:38
+photo-gallery   Deployment/photo-gallery   cpu: 189%/60%   2     8     8     60m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      8 Running 
+### 20:34:26
+photo-gallery   Deployment/photo-gallery   cpu: 171%/60%   2     8     8     61m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      8 Running 
+### 20:35:02
+photo-gallery   Deployment/photo-gallery   cpu: 168%/60%   2     8     8     62m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      8 Running 
+### 20:35:38
+photo-gallery   Deployment/photo-gallery   cpu: 169%/60%   2     8     8     62m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      8 Running 
+### 20:36:32
+photo-gallery   Deployment/photo-gallery   cpu: 170%/60%   2     8     8     63m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      8 Running 
+### 20:37:08
+photo-gallery   Deployment/photo-gallery   cpu: 63%/60%   2     8     8     64m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      8 Running 
+### 20:38:00
+photo-gallery   Deployment/photo-gallery   cpu: 4%/60%   2     8     8     65m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      8 Running 
+### 20:38:36
+photo-gallery   Deployment/photo-gallery   cpu: 3%/60%   2     8     8     65m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      8 Running 
+### 20:39:11
+photo-gallery   Deployment/photo-gallery   cpu: 3%/60%   2     8     8     66m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      8 Running 
+### 20:39:57
+photo-gallery   Deployment/photo-gallery   cpu: 3%/60%   2     8     8     66m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      8 Running 
+### 20:40:32
+photo-gallery   Deployment/photo-gallery   cpu: 3%/60%   2     8     8     67m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      4 Running       4 Terminating 
+### 20:41:07
+photo-gallery   Deployment/photo-gallery   cpu: 4%/60%   2     8     4     68m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      4 Running 
+### 20:41:59
+photo-gallery   Deployment/photo-gallery   cpu: 4%/60%   2     8     4     68m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      2 Running       2 Terminating 
+### 20:42:34
+photo-gallery   Deployment/photo-gallery   cpu: 4%/60%   2     8     2     69m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      2 Running 
+### 20:43:29
+photo-gallery   Deployment/photo-gallery   cpu: 4%/60%   2     8     2     70m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      2 Running 
+### 20:44:05
+photo-gallery   Deployment/photo-gallery   cpu: 4%/60%   2     8     2     71m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      2 Running 
+### 20:44:40
+photo-gallery   Deployment/photo-gallery   cpu: 5%/60%   2     8     2     71m
+ip-10-80-10-10 Ready ip-10-80-10-171 Ready ip-10-80-11-170 Ready 
+      2 Running 

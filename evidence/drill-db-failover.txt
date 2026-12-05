@@ -1,0 +1,18 @@
+== write a marker photo just before the failure
+{"title":"failover-marker-1796487274","description":"","id":17421,"created_at":"2026-12-05T16:14:35.741352","attachment_name":null}
+           Replica_IO_Running: Yes
+          Replica_SQL_Running: Yes
+        Seconds_Behind_Source: 0
+            Executed_Gtid_Set: c7d1a0e8-f0b7-11f1-8bf0-12ffdc42e4f9:1-17445
+
+== 2026-12-05T21:15:05+05:00 stopping primary i-055df11aa7b000682
+== 2026-12-05T21:15:42+05:00 promoting replica
+@@hostname	@@read_only
+ip-10-80-21-10	0
+
+== 2026-12-05T21:16:02+05:00 re-pointing mysql Service -> 10.80.21.10
+
+error: there is no need to specify a resource type as a separate argument when passing arguments in resource/name form (e.g. 'kubectl get resource/<resource_name>' instead of 'kubectl get resource resource/<resource_name>'
+failed to run commands: exit status 1
+SSM command 0112190a-4937-4743-8be3-a69ef8f210fc on k3s-server (i-0cbd9c7b9569d7029) finished: Failed
+probe: 640 requests, 296 failed, longest outage 306.6s

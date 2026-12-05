@@ -1,0 +1,11 @@
+------------------------------------------------------------------------------------------------
+|                                       DescribeInstances                                      |
++-----------------------------------+-----------+-------------+---------------+----------------+
+|  ci-dias-abris-5261-mysql-replica |  t3.micro |  us-east-1b |  10.80.21.10  |  -             |
+|  None                             |  t4g.nano |  us-east-1a |  10.80.0.39   |  54.89.13.100  |
+|  ci-dias-abris-5261-k3s-agent     |  t3.small |  us-east-1b |  10.80.11.170 |  -             |
+|  ci-dias-abris-5261-mysql-primary |  t3.micro |  us-east-1a |  10.80.20.10  |  -             |
+|  ci-dias-abris-5261-k3s-agent     |  t3.small |  us-east-1a |  10.80.10.171 |  -             |
+|  ci-dias-abris-5261-clickhouse    |  t3.small |  us-east-1a |  10.80.20.20  |  -             |
+|  ci-dias-abris-5261-k3s-server    |  t3.small |  us-east-1a |  10.80.10.10  |  -             |
++-----------------------------------+-----------+-------------+---------------+----------------+

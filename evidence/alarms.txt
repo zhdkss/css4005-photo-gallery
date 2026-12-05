@@ -1,0 +1,11 @@
+-------------------------------------------------------------------------------------------------------------
+|                                              DescribeAlarms                                               |
++------------------------------------------------------+-----+--------+-----------------------+----+--------+
+|  ci-dias-abris-5261-5xx-above-5-per-min              |  OK |  5.0   |  GreaterThanThreshold |  1 |  None  |
+|  ci-dias-abris-5261-k8s-nodes-cpu-above-80           |  OK |  80.0  |  GreaterThanThreshold |  3 |  60    |
+|  ci-dias-abris-5261-mysql-primary-data-disk-above-80 |  OK |  80.0  |  GreaterThanThreshold |  1 |  300   |
+|  ci-dias-abris-5261-mysql-replica-data-disk-above-80 |  OK |  80.0  |  GreaterThanThreshold |  1 |  300   |
+|  ci-dias-abris-5261-mysql-replica-lag                |  OK |  300.0 |  GreaterThanThreshold |  3 |  60    |
+|  ci-dias-abris-5261-p95-latency-above-1s             |  OK |  1.0   |  GreaterThanThreshold |  3 |  60    |
+|  ci-dias-abris-5261-unhealthy-targets                |  OK |  0.0   |  GreaterThanThreshold |  2 |  60    |
++------------------------------------------------------+-----+--------+-----------------------+----+--------+

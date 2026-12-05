@@ -1,0 +1,19 @@
+$ app_ro: DELETE FROM items (on the replica: read-only)
+ERROR 1290 (HY000) at line 1: The MySQL server is running with the --read-only option so it cannot execute this statement
+
+$ app_ro: DELETE FROM items (on the primary)
+ERROR 1142 (42000) at line 1: DELETE command denied to user 'app_ro'@'10.80.11.170' for table 'items'
+
+$ app_rw: DROP TABLE items
+ERROR 1142 (42000) at line 1: DROP command denied to user 'app_rw'@'10.80.11.170' for table 'items'
+
+$ app_rw: CREATE USER
+ERROR 1227 (42000) at line 1: Access denied; you need (at least one of) the CREATE USER privilege(s) for this operation
+
+$ app_ro: SELECT COUNT(*) (allowed)
+7520
+
+$ admin from a pod (localhost only)
+ERROR 1045 (28000): Access denied for user 'admin'@'10.80.11.170' (using password: YES)
+
+

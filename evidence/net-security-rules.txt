@@ -1,0 +1,16 @@
+{
+  "alb_http" = "tcp/80 from 0.0.0.0/0: HTTP from the internet (redirected to 443)"
+  "alb_https" = "tcp/443 from 0.0.0.0/0: HTTPS from the internet"
+  "ch_from_app" = "tcp/8123 from sg-0fd368be9bfb4d755: ClickHouse HTTP from app pods"
+  "ch_nodeexp" = "tcp/9100 from sg-0fd368be9bfb4d755: node-exporter for Prometheus"
+  "db_from_app" = "tcp/3306 from sg-0fd368be9bfb4d755: MySQL from app pods (SNAT to node IP)"
+  "db_mysqldexp" = "tcp/9104 from sg-0fd368be9bfb4d755: mysqld-exporter for Prometheus"
+  "db_nodeexp" = "tcp/9100 from sg-0fd368be9bfb4d755: node-exporter for Prometheus"
+  "db_repl" = "tcp/3306 from sg-0878a312a2d81277f: replication replica to primary"
+  "node_api" = "tcp/6443 from sg-0fd368be9bfb4d755: k3s API (agents to server)"
+  "node_flannel" = "udp/8472 from sg-0fd368be9bfb4d755: flannel VXLAN pod network"
+  "node_from_alb" = "tcp/30080 from sg-05e55c1ea4b1d9bc8: ALB to Traefik NodePort"
+  "node_kubelet" = "tcp/10250 from sg-0fd368be9bfb4d755: kubelet / metrics-server"
+  "node_nodeexp" = "tcp/9100 from sg-0fd368be9bfb4d755: node-exporter scraped by Prometheus"
+  "node_nodeport_i" = "tcp/30080 from sg-0fd368be9bfb4d755: NodePort between nodes (kube-proxy)"
+}

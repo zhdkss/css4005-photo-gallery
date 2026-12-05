@@ -1,0 +1,6 @@
+backup: s3://ci-dias-abris-5261-photos/backups/mysql/2026/12/05/1520-replica-ip-10-80-21-10.sql.gz
+restored rows : 1
+live rows     : 1
+latest restored photo: 1	Sunset over Almaty	2026-12-05 14:34:25
+restore took  : 4.4 s  (RTO 4 h = 14400 s)
+

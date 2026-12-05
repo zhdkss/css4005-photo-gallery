@@ -1,0 +1,24 @@
+### k3s server: listening sockets (no sshd)
+*:10250 k3s-server
+*:6443 k3s-server
+*:9100 node_exporter
+127.0.0.1:10010 containerd
+127.0.0.1:10248 k3s-server
+127.0.0.1:10249 k3s-server
+127.0.0.1:10256 k3s-server
+127.0.0.1:10257 k3s-server
+127.0.0.1:10258 k3s-server
+127.0.0.1:10259 k3s-server
+127.0.0.1:6444 k3s-server
+127.0.0.53%lo:53 systemd-resolve
+127.0.0.54:53 systemd-resolve
+Local Peer
+
+### sshd
+inactive
+inactive
+### IMDSv2 required
+IMDSv1 GET -> HTTP 401
+### unattended-upgrades
+enabled
+

@@ -1,0 +1,20 @@
+$ deploy-app.sh --undo   (2026-12-05T15:04:02Z)
+deployment.apps/photo-gallery rolled back
+Waiting for deployment "photo-gallery" rollout to finish: 0 out of 2 new replicas have been updated...
+Waiting for deployment "photo-gallery" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "photo-gallery" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "photo-gallery" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "photo-gallery" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "photo-gallery" rollout to finish: 1 old replicas are pending termination...
+deployment "photo-gallery" successfully rolled out
+REVISION  CHANGE-CAUSE
+1         deploy db7bb76ac3fd594dcdb379cb447ca238221c9bee
+3         deploy 7e29a496d7718cd8003a0dba1f3927b548ef5ef0
+4         deploy db7bb76ac3fd594dcdb379cb447ca238221c9bee
+
+NAME                             READY   STATUS        RESTARTS   AGE     IP           NODE              NOMINATED NODE   READINESS GATES
+photo-gallery-756f67b96b-2fs54   1/1     Running       0          16s     10.42.1.13   ip-10-80-11-216   <none>           <none>
+photo-gallery-756f67b96b-7bb62   1/1     Running       0          8s      10.42.2.8    ip-10-80-10-171   <none>           <none>
+photo-gallery-c54c4bcb8-pvxf9    1/1     Terminating   0          2m13s   10.42.1.12   ip-10-80-11-216   <none>           <none>
+photo-gallery-c54c4bcb8-zjlw6    1/1     Terminating   0          2m3s    10.42.2.7    ip-10-80-10-171   <none>           <none>
+

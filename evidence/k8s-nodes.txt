@@ -1,0 +1,5 @@
+NAME              STATUS   ROLES                  AGE   VERSION         INTERNAL-IP    EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION   CONTAINER-RUNTIME            ZONE
+ip-10-80-10-10    Ready    control-plane,master   65m   v1.33.13+k3s2   10.80.10.10    <none>        Ubuntu 24.04.5 LTS   7.0.0-1021-aws   containerd://2.2.5-k3s1.33   us-east-1a
+ip-10-80-10-171   Ready    <none>                 64m   v1.33.13+k3s2   10.80.10.171   <none>        Ubuntu 24.04.5 LTS   7.0.0-1021-aws   containerd://2.2.5-k3s1.33   us-east-1a
+ip-10-80-11-170   Ready    <none>                 19m   v1.33.13+k3s2   10.80.11.170   <none>        Ubuntu 24.04.5 LTS   7.0.0-1021-aws   containerd://2.2.5-k3s1.33   us-east-1b
+

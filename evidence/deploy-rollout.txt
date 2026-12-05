@@ -1,0 +1,26 @@
+$ deploy-app.sh 7e29a496d7718cd8003a0dba1f3927b548ef5ef0   (2026-12-05T15:01:57Z)
+Completed 6.2 KiB/6.2 KiB (98.3 KiB/s) with 1 file(s) remainingdownload: s3://ci-dias-abris-5261-photos/deploy/7e29a496d7718cd8003a0dba1f3927b548ef5ef0/manifests.yaml to ../../../../tmp/manifests.yaml
+secret/ecr-pull configured
+ecr-pull refreshed 2026-12-05T15:02:12+00:00
+configmap/photo-gallery-config unchanged
+service/photo-gallery unchanged
+deployment.apps/photo-gallery configured
+poddisruptionbudget.policy/photo-gallery configured
+horizontalpodautoscaler.autoscaling/photo-gallery unchanged
+servicemonitor.monitoring.coreos.com/photo-gallery unchanged
+ingress.networking.k8s.io/photo-gallery unchanged
+deployment.apps/photo-gallery annotated
+Waiting for deployment "photo-gallery" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "photo-gallery" rollout to finish: 1 old replicas are pending termination...
+deployment "photo-gallery" successfully rolled out
+REVISION  CHANGE-CAUSE
+1         deploy db7bb76ac3fd594dcdb379cb447ca238221c9bee
+2         deploy db7bb76ac3fd594dcdb379cb447ca238221c9bee
+3         deploy 7e29a496d7718cd8003a0dba1f3927b548ef5ef0
+
+NAME                             READY   STATUS        RESTARTS        AGE     IP           NODE              NOMINATED NODE   READINESS GATES
+photo-gallery-756f67b96b-z9zfc   1/1     Terminating   0               4m53s   10.42.2.5    ip-10-80-10-171   <none>           <none>
+photo-gallery-756f67b96b-zvktt   1/1     Terminating   2 (5m20s ago)   18m     10.42.1.9    ip-10-80-11-216   <none>           <none>
+photo-gallery-c54c4bcb8-pvxf9    1/1     Running       0               18s     10.42.1.12   ip-10-80-11-216   <none>           <none>
+photo-gallery-c54c4bcb8-zjlw6    1/1     Running       0               8s      10.42.2.7    ip-10-80-10-171   <none>           <none>
+

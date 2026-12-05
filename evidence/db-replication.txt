@@ -1,0 +1,9 @@
+                  Source_Host: 10.80.20.10
+           Replica_IO_Running: Yes
+          Replica_SQL_Running: Yes
+           Source_SSL_Allowed: Yes
+        Seconds_Behind_Source: 0
+           Retrieved_Gtid_Set: c7d1a0e8-f0b7-11f1-8bf0-12ffdc42e4f9:1-8471
+            Executed_Gtid_Set: c7d1a0e8-f0b7-11f1-8bf0-12ffdc42e4f9:1-8470
+                Auto_Position: 1
+

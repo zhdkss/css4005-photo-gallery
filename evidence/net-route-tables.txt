@@ -1,0 +1,16 @@
+- Name: ci-dias-abris-5261-rt-public
+  Routes:
+  - - 10.80.0.0/16
+    - local
+  - - 0.0.0.0/0
+    - igw-06501d1196aebd5a7
+  - - pl-63a5400a
+    - vpce-0a43cc69656a3071d
+- Name: ci-dias-abris-5261-rt-private
+  Routes:
+  - - 10.80.0.0/16
+    - local
+  - - 0.0.0.0/0
+    - i-01afd7cd3058f9edd
+  - - pl-63a5400a
+    - vpce-0a43cc69656a3071d

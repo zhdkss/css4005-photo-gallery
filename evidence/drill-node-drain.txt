@@ -1,0 +1,37 @@
+== before
+NAME              STATUS   ROLES                  AGE   VERSION         ZONE
+ip-10-80-10-10    Ready    control-plane,master   39m   v1.33.13+k3s2   us-east-1a
+ip-10-80-10-171   Ready    <none>                 38m   v1.33.13+k3s2   us-east-1a
+ip-10-80-11-216   Ready    <none>                 38m   v1.33.13+k3s2   us-east-1b
+
+NAME                             READY   STATUS    RESTARTS   AGE    IP           NODE              NOMINATED NODE   READINESS GATES
+photo-gallery-756f67b96b-2fs54   1/1     Running   0          111s   10.42.1.13   ip-10-80-11-216   <none>           <none>
+photo-gallery-756f67b96b-7bb62   1/1     Running   0          103s   10.42.2.8    ip-10-80-10-171   <none>           <none>
+
+== draining ip-10-80-11-216 (probe running)
+node/ip-10-80-11-216 cordoned
+
+node/ip-10-80-11-216 already cordoned
+evicting pod photo-gallery/photo-gallery-756f67b96b-2fs54
+evicting pod monitoring/alertmanager-monitoring-kube-prometheus-alertmanager-0
+evicting pod kube-system/traefik-589869866b-frpfw
+evicting pod monitoring/monitoring-kube-prometheus-operator-79bf75795d-nqr6p
+evicting pod monitoring/monitoring-kube-state-metrics-79c89998fc-8fnwz
+evicting pod kube-system/helm-install-traefik-npkjc
+pod/helm-install-traefik-npkjc evicted
+pod/alertmanager-monitoring-kube-prometheus-alertmanager-0 evicted
+pod/monitoring-kube-prometheus-operator-79bf75795d-nqr6p evicted
+pod/monitoring-kube-state-metrics-79c89998fc-8fnwz evicted
+pod/traefik-589869866b-frpfw evicted
+pod/photo-gallery-756f67b96b-2fs54 evicted
+node/ip-10-80-11-216 drained
+
+Warning: ignoring DaemonSet-managed Pods: logging/fluent-bit-tqz5b, monitoring/monitoring-prometheus-node-exporter-25klt
+== after
+NAME                             READY   STATUS    RESTARTS   AGE     IP          NODE              NOMINATED NODE   READINESS GATES
+photo-gallery-756f67b96b-7bb62   1/1     Running   0          3m58s   10.42.2.8   ip-10-80-10-171   <none>           <none>
+photo-gallery-756f67b96b-tc26b   1/1     Running   0          63s     10.42.2.9   ip-10-80-10-171   <none>           <none>
+
+probe: 107 requests, 0 failed, longest outage 0s
+node/ip-10-80-11-216 uncordoned
+

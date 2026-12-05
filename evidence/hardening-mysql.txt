@@ -1,0 +1,33 @@
+### mysql-primary: listening sockets
+*:9100 prometheus-node
+*:9104 prometheus-mysq
+0.0.0.0:3306 mysqld
+127.0.0.1:33060 mysqld
+127.0.0.53%lo:53 systemd-resolve
+127.0.0.54:53 systemd-resolve
+### mysqld runs as
+mysql    mysqld
+### data volume
+/dev/nvme1n1     10G  425M  9.6G   5% /var/lib/mysql
+nvme1n1        10G /var/lib/mysql
+### password policy: weak password rejected
+ERROR 1819 (HY000) at line 1: Your password does not satisfy the current policy requirements
+Variable_name	Value
+validate_password.changed_characters_percentage	0
+validate_password.check_user_name	ON
+validate_password.dictionary_file	
+validate_password.length	15
+validate_password.mixed_case_count	1
+validate_password.number_count	1
+validate_password.policy	MEDIUM
+validate_password.special_char_count	1
+### require SSL for repl
+repl	10.80.20.0/255.255.254.0	ANY
+### grants
+GRANT USAGE ON *.* TO `app_rw`@`10.80.10.0/255.255.254.0`
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, REFERENCES, INDEX, ALTER ON `gallery`.* TO `app_rw`@`10.80.10.0/255.255.254.0`
+GRANT USAGE ON *.* TO `app_ro`@`10.80.10.0/255.255.254.0`
+GRANT SELECT ON `gallery`.* TO `app_ro`@`10.80.10.0/255.255.254.0`
+GRANT USAGE ON *.* TO `admin`@`localhost`
+GRANT ALL PRIVILEGES ON `gallery`.* TO `admin`@`localhost` WITH GRANT OPTION
+

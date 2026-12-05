@@ -1,0 +1,12 @@
+---------------------------------------------------------------------------------------------------------
+|                                       DescribeScalingActivities                                       |
++-----------------------------------+-------------+-----------------------------------------------------+
+|  2026-12-05T15:11:24.294000+00:00 |  Successful |  Launching a new EC2 instance: i-039a5f99f2342339e  |
+|  2026-12-05T15:11:11.463000+00:00 |  Successful |  Terminating EC2 instance: i-02c901aef67b3ac64      |
+|  2026-12-05T14:26:00.713000+00:00 |  Successful |  Launching a new EC2 instance: i-0c151afeaf03406ae  |
+|  2026-12-05T14:26:00.713000+00:00 |  Successful |  Launching a new EC2 instance: i-02c901aef67b3ac64  |
+|  2026-12-05T14:25:54.690000+00:00 |  Successful |  Terminating EC2 instance: i-0e9cdb953bf711bf8      |
+|  2026-12-05T14:25:51.695000+00:00 |  Successful |  Terminating EC2 instance: i-0470da0ab5557ef25      |
+|  2026-12-05T14:06:45.466000+00:00 |  Successful |  Launching a new EC2 instance: i-0470da0ab5557ef25  |
+|  2026-12-05T14:06:45.130000+00:00 |  Successful |  Launching a new EC2 instance: i-0e9cdb953bf711bf8  |
++-----------------------------------+-------------+-----------------------------------------------------+

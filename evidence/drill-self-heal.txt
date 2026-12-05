@@ -1,0 +1,127 @@
+== deleting pod photo-gallery-756f67b96b-7bb62
+pod "photo-gallery-756f67b96b-7bb62" deleted
+
+NAME                             READY   STATUS    RESTARTS   AGE     IP           NODE              NOMINATED NODE   READINESS GATES
+photo-gallery-756f67b96b-9swmv   1/1     Running   0          43s     10.42.1.14   ip-10-80-11-216   <none>           <none>
+photo-gallery-756f67b96b-tc26b   1/1     Running   0          3m42s   10.42.2.9    ip-10-80-10-171   <none>           <none>
+
+== terminating agent i-02c901aef67b3ac64 (desired capacity unchanged)
+{
+    "Activity": {
+        "ActivityId": "cc16891b-0961-9f12-c4be-479c73b279e8",
+        "AutoScalingGroupName": "ci-dias-abris-5261-asg-k3s-agents",
+        "Description": "Terminating EC2 instance: i-02c901aef67b3ac64",
+        "Cause": "At 2026-12-05T15:11:11Z instance i-02c901aef67b3ac64 was taken out of service in response to a user request.",
+        "StartTime": "2026-12-05T15:11:11.463000+00:00",
+        "StatusCode": "InProgress",
+        "Progress": 0,
+        "Details": "{\"Availability Zone ID\":\"use1-az4\",\"Subnet ID\":\"subnet-07be31697abb1958e\",\"Availability Zone\":\"us-east-1b\"}"
+    }
+}
+i-02c901aef67b3ac64	us-east-1b	Terminating	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-02c901aef67b3ac64	us-east-1b	Terminating	Healthy
+i-039a5f99f2342339e	us-east-1b	Pending	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-02c901aef67b3ac64	us-east-1b	Terminating	Healthy
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-02c901aef67b3ac64	us-east-1b	Terminating	Healthy
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-02c901aef67b3ac64	us-east-1b	Terminating	Healthy
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-02c901aef67b3ac64	us-east-1b	Terminating	Healthy
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+probe: 280 requests, 15 failed, longest outage 5.0s
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+i-039a5f99f2342339e	us-east-1b	InService	Healthy
+i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+---
+NAME              STATUS     ROLES                  AGE     VERSION         ZONE
+ip-10-80-10-10    Ready      control-plane,master   51m     v1.33.13+k3s2   us-east-1a
+ip-10-80-10-171   Ready      <none>                 50m     v1.33.13+k3s2   us-east-1a
+ip-10-80-11-170   Ready      <none>                 5m23s   v1.33.13+k3s2   us-east-1b
+ip-10-80-11-216   NotReady   <none>                 50m     v1.33.13+k3s2   us-east-1b
+
+NAME                             READY   STATUS        RESTARTS   AGE    IP           NODE              NOMINATED NODE   READINESS GATES
+photo-gallery-756f67b96b-9swmv   1/1     Terminating   0          8m4s   10.42.1.14   ip-10-80-11-216   <none>           <none>
+photo-gallery-756f67b96b-t7l9t   0/1     Pending       0          7s     <none>       ip-10-80-11-170   <none>           <none>
+photo-gallery-756f67b96b-tc26b   1/1     Running       0          11m    10.42.2.9    ip-10-80-10-171   <none>           <none>
+

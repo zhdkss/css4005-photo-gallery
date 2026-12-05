@@ -1,0 +1,46 @@
+NAME                            READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                                                                   SELECTOR
+deployment.apps/photo-gallery   8/8     8            8           59m   app          463119698991.dkr.ecr.us-east-1.amazonaws.com/ci-dias-abris-5261/photo-gallery:fa08e67ab955e979120f04d6e25f7403d2aa5872   app=photo-gallery
+
+NAME                                       DESIRED   CURRENT   READY   AGE   CONTAINERS   IMAGES                                                                                                                   SELECTOR
+replicaset.apps/photo-gallery-6b876c696f   0         0         0       59m   app          463119698991.dkr.ecr.us-east-1.amazonaws.com/ci-dias-abris-5261/photo-gallery:db7bb76ac3fd594dcdb379cb447ca238221c9bee   app=photo-gallery,pod-template-hash=6b876c696f
+replicaset.apps/photo-gallery-756f67b96b   8         8         8       48m   app          463119698991.dkr.ecr.us-east-1.amazonaws.com/ci-dias-abris-5261/photo-gallery:fa08e67ab955e979120f04d6e25f7403d2aa5872   app=photo-gallery,pod-template-hash=756f67b96b
+replicaset.apps/photo-gallery-c54c4bcb8    0         0         0       30m   app          463119698991.dkr.ecr.us-east-1.amazonaws.com/ci-dias-abris-5261/photo-gallery:7e29a496d7718cd8003a0dba1f3927b548ef5ef0   app=photo-gallery,pod-template-hash=c54c4bcb8
+
+NAME                                 READY   STATUS    RESTARTS   AGE     IP           NODE              NOMINATED NODE   READINESS GATES
+pod/photo-gallery-756f67b96b-65d2j   1/1     Running   0          7m16s   10.42.3.4    ip-10-80-11-170   <none>           <none>
+pod/photo-gallery-756f67b96b-87fxw   1/1     Running   0          7m16s   10.42.2.11   ip-10-80-10-171   <none>           <none>
+pod/photo-gallery-756f67b96b-fjhjx   1/1     Running   0          7m16s   10.42.2.12   ip-10-80-10-171   <none>           <none>
+pod/photo-gallery-756f67b96b-kbtpn   1/1     Running   0          7m2s    10.42.2.13   ip-10-80-10-171   <none>           <none>
+pod/photo-gallery-756f67b96b-kr76w   1/1     Running   0          7m2s    10.42.3.6    ip-10-80-11-170   <none>           <none>
+pod/photo-gallery-756f67b96b-t7l9t   1/1     Running   0          14m     10.42.3.3    ip-10-80-11-170   <none>           <none>
+pod/photo-gallery-756f67b96b-tc26b   1/1     Running   0          25m     10.42.2.9    ip-10-80-10-171   <none>           <none>
+pod/photo-gallery-756f67b96b-xb5km   1/1     Running   0          7m16s   10.42.3.5    ip-10-80-11-170   <none>           <none>
+
+NAME                    TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE   SELECTOR
+service/clickhouse      ClusterIP   10.43.151.203   <none>        8123/TCP   66m   <none>
+service/mysql           ClusterIP   10.43.237.220   <none>        3306/TCP   66m   <none>
+service/mysql-ro        ClusterIP   10.43.118.151   <none>        3306/TCP   66m   <none>
+service/photo-gallery   ClusterIP   10.43.170.36    <none>        80/TCP     59m   app=photo-gallery
+
+NAME                                      CLASS     HOSTS   ADDRESS   PORTS   AGE
+ingress.networking.k8s.io/photo-gallery   traefik   *                 80      59m
+
+NAME                                                REFERENCE                  TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/photo-gallery   Deployment/photo-gallery   cpu: 8%/60%   2         8         8          59m
+
+NAME                                       MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+poddisruptionbudget.policy/photo-gallery   1               N/A               7                     59m
+
+### secrets mounted as files (no values)
+total 0
+lrwxrwxrwx 1 0 10001 21 Dec  5 15:07 CLICKHOUSE_URL -> ..data/CLICKHOUSE_URL
+lrwxrwxrwx 1 0 10001 18 Dec  5 15:07 DB_PASSWORD -> ..data/DB_PASSWORD
+lrwxrwxrwx 1 0 10001 17 Dec  5 15:07 SECRET_KEY -> ..data/SECRET_KEY
+
+### pod security context
+{"fsGroup":10001,"runAsGroup":10001,"runAsNonRoot":true,"runAsUser":10001,"seccompProfile":{"type":"RuntimeDefault"}}
+{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true}
+
+NAME            STATUS   AGE   LABELS
+photo-gallery   Active   66m   kubernetes.io/metadata.name=photo-gallery,objectset.rio.cattle.io/hash=9405d02a0085db1ab5eb0ba7f62d62aa1a5efd26,pod-security.kubernetes.io/enforce=restricted,pod-security.kubernetes.io/warn=restricted
+
