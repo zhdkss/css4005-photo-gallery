@@ -18,6 +18,14 @@ spec:
       websecure:
         expose:
           default: false                # TLS terminates on the ALB (ADR-0004)
+    # Never on the 2 GiB control-plane node: ingress must keep working while the
+    # server is busy (Prometheus lives there) and the ALB targets are the agents.
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - { key: "node-role.${prefix}/control", operator: DoesNotExist }
     topologySpreadConstraints:
       - maxSkew: 1
         topologyKey: topology.kubernetes.io/zone

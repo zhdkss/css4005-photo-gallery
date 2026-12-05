@@ -29,6 +29,13 @@ AZ=$(imds placement/availability-zone)
 
 param() { aws ssm get-parameter --with-decryption --name "/$PREFIX/$1" --query Parameter.Value --output text; }
 
+# ---------- 2 GiB swap: k3s + Prometheus share 2 GiB of RAM on this node ----------
+if [ ! -f /swapfile ]; then
+  fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+  echo '/swapfile none swap defaults 0 0' >> /etc/fstab
+  sysctl -w vm.swappiness=10 && echo 'vm.swappiness=10' > /etc/sysctl.d/90-swap.conf
+fi
+
 # ---------- k3s platform manifests (Traefik NodePort, monitoring, logging) ----------
 mkdir -p /var/lib/rancher/k3s/server/manifests
 aws s3 sync "s3://$BUCKET/bootstrap/platform/" /var/lib/rancher/k3s/server/manifests/
