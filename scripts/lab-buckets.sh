@@ -24,16 +24,15 @@ create() {
 }
 
 empty_and_delete() {
-  local b="$1" tmp
+  local b="$1" batch
   aws s3api head-bucket --bucket "$b" >/dev/null 2>&1 || { echo "absent:  s3://$b"; return; }
-  tmp="$(mktemp)"
   while :; do
-    aws s3api list-object-versions --bucket "$b" --max-items 500 --output json \
-      --query '{Objects: [Versions[].{Key:Key,VersionId:VersionId}, DeleteMarkers[].{Key:Key,VersionId:VersionId}][]}' >"$tmp"
-    grep -q '"Key"' "$tmp" || break
-    aws s3api delete-objects --bucket "$b" --delete "file://$tmp" >/dev/null
+    # JSON passed inline: a mktemp path is not readable by a Windows aws.exe
+    batch=$(aws s3api list-object-versions --bucket "$b" --max-items 500 --output json \
+      --query '{Objects: [Versions[].{Key:Key,VersionId:VersionId}, DeleteMarkers[].{Key:Key,VersionId:VersionId}][]}')
+    grep -q '"Key"' <<<"$batch" || break
+    aws s3api delete-objects --bucket "$b" --delete "$batch" >/dev/null
   done
-  rm -f "$tmp"
   aws s3api delete-bucket --bucket "$b"
   echo "deleted: s3://$b"
 }

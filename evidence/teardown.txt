@@ -1,0 +1,50 @@
+destroy start 2026-12-05T21:31:44+05:00
+Error: deleting ACM Certificate (arn:aws:acm:us-east-1:463119698991:certificate/abc2130e-681e-488b-9c3a-24d03d188b96): operation error ACM: DeleteCertificate, https response error StatusCode: 400, RequestID: e7ae295f-2fd3-4a54-8bd7-27d06a7a2b5c, decomposing response: read tcp 192.168.0.175:63359->44.216.198.32:443: wsarecv: A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond.
+terraform destroy exit=1, took 280 s
+retry (network timeout on the ACM call): Error: Retrieving AWS account details: validating provider credentials: retrieving caller identity from STS: operation error STS: GetCallerIdentity, https response error StatusCode: 0, RequestID: , request send failed, Post "https://sts.us-east-1.amazonaws.com/": dial tcp: lookup sts.us-east-1.amazonaws.com: no such host
+Error: Retrieving AWS account details: validating provider credentials: retrieving caller identity from STS: operation error STS: GetCallerIdentity, https response error StatusCode: 0, RequestID: , request send failed, Post "https://sts.us-east-1.amazonaws.com/": dial tcp: lookup sts.us-east-1.amazonaws.com: no such host
+Error: Error releasing the state lock
+Error message: unable to retrieve file from S3 bucket
+terraform destroy retry exit=1, took 7 s
+second retry after the local connection came back: Error: Error acquiring the state lock
+Error message: operation error S3: PutObject, https response error
+terraform destroy exit=1, took 4 s
+after force-unlock of the stale lock: Destroy complete! Resources: 48 destroyed.
+terraform destroy exit=0, took 79 s
+first destroy run: 74 resources destroyed before the network timeout
+### scripts/lab-buckets.sh delete
+
+aws: [ERROR]: An error occurred (ParamValidation): Error parsing parameter '--delete': Unable to load paramfile file:///tmp/tmp.m7yxKiRBsh: [Errno 2] No such file or directory: '/tmp/tmp.m7yxKiRBsh'
+### delete vm-timer snapshots
+deleted snap-0e0dc347f16c72485
+deleted snap-09e4d8cdea423d0b1
+deleted snap-08be34d9f133a316a
+deleted snap-0c3d6d706106a1d07
+### 2026-12-05T21:39:50+05:00 remaining tagged resources (Project=ci-dias-abris-5261)
+arn:aws:ec2:us-east-1:463119698991:instance/i-0c151afeaf03406ae	arn:aws:ec2:us-east-1:463119698991:volume/vol-0b17371e4d512aef5	arn:aws:ec2:us-east-1:463119698991:volume/vol-0dd40b4351afcb3a5	arn:aws:ec2:us-east-1:463119698991:vpc-endpoint/vpce-0a43cc69656a3071d	arn:aws:ec2:us-east-1:463119698991:instance/i-01afd7cd3058f9edd	arn:aws:ec2:us-east-1:463119698991:instance/i-0e25f942055afc489	arn:aws:ec2:us-east-1:463119698991:security-group-rule/sgr-0e086f411c20e8166	arn:aws:ec2:us-east-1:463119698991:security-group-rule/sgr-0f7c69c6603296b07	arn:aws:ec2:us-east-1:463119698991:security-group-rule/sgr-0ecdaae85e4a0c3fe	arn:aws:ec2:us-east-1:463119698991:volume/vol-0cc6dd1dad1db9643	arn:aws:ec2:us-east-1:463119698991:volume/vol-0d6f98d789eae4247	arn:aws:s3:::ci-dias-abris-5261-tfstate	arn:aws:ec2:us-east-1:463119698991:security-group-rule/sgr-0b334a86050d39d81	arn:aws:ec2:us-east-1:463119698991:snapshot/snap-0c3d6d706106a1d07	arn:aws:ec2:us-east-1:463119698991:instance/i-0f49c320c4ba68eb7	arn:aws:ec2:us-east-1:463119698991:security-group-rule/sgr-0766ed20d945ca097	arn:aws:ec2:us-east-1:463119698991:volume/vol-036960091fbd35d5b	arn:aws:ec2:us-east-1:463119698991:security-group-rule/sgr-060de6da9894a6dad	arn:aws:ec2:us-east-1:463119698991:security-group-rule/sgr-0b99afdacc3a076f4	arn:aws:ec2:us-east-1:463119698991:security-group-rule/sgr-0c050c8672f80d520	arn:aws:ec2:us-east-1:463119698991:security-group-rule/sgr-0b9cfd7697d20fb9a	arn:aws:ec2:us-east-1:463119698991:volume/vol-0dfc7cbb58c136bdb	arn:aws:ec2:us-east-1:463119698991:security-group-rule/sgr-0cd0f3b139e4c5e35	arn:aws:ec2:us-east-1:463119698991:snapshot/snap-09e4d8cdea423d0b1	arn:aws:ec2:us-east-1:463119698991:instance/i-0cbd9c7b9569d7029	arn:aws:ec2:us-east-1:463119698991:security-group-rule/sgr-087f4951d1ccbe2f0	arn:aws:ec2:us-east-1:463119698991:volume/vol-0d0dff4f92fa9328d	arn:aws:ec2:us-east-1:463119698991:instance/i-039a5f99f2342339e	arn:aws:ec2:us-east-1:463119698991:security-group-rule/sgr-097921b17d2fc0a06	arn:aws:ec2:us-east-1:463119698991:volume/vol-05bbcdbdea885d9da	arn:aws:ec2:us-east-1:463119698991:volume/vol-089f54e33603483ee	arn:aws:ec2:us-east-1:463119698991:instance/i-06580fe2a59d76677	arn:aws:ec2:us-east-1:463119698991:security-group-rule/sgr-09c17e343a4ed381d	arn:aws:ec2:us-east-1:463119698991:security-group-rule/sgr-0717cc072bb4db624	arn:aws:ec2:us-east-1:463119698991:snapshot/snap-08be34d9f133a316a	arn:aws:ec2:us-east-1:463119698991:snapshot/snap-0e0dc347f16c72485	arn:aws:ec2:us-east-1:463119698991:instance/i-0dfcad09d88a587ae	arn:aws:ec2:us-east-1:463119698991:security-group-rule/sgr-05a0da13df8a1acfd	arn:aws:ec2:us-east-1:463119698991:security-group-rule/sgr-0b6e42ca171189f63	arn:aws:ec2:us-east-1:463119698991:volume/vol-0c99bf28f762b6516	arn:aws:ec2:us-east-1:463119698991:instance/i-03637061ac0170cf5	arn:aws:ec2:us-east-1:463119698991:instance/i-0c3a8c99a98778338	arn:aws:ec2:us-east-1:463119698991:instance/i-0e9cdb953bf711bf8	arn:aws:ec2:us-east-1:463119698991:security-group/sg-0093883d1bda64878	arn:aws:ec2:us-east-1:463119698991:volume/vol-007921a075d13e6ea	arn:aws:ec2:us-east-1:463119698991:instance/i-0bb9bd559d270983a	arn:aws:ec2:us-east-1:463119698991:instance/i-0470da0ab5557ef25	arn:aws:ec2:us-east-1:463119698991:instance/i-055df11aa7b000682	arn:aws:ec2:us-east-1:463119698991:instance/i-0a7a7ebbbeee55d5e	arn:aws:ec2:us-east-1:463119698991:instance/i-02c901aef67b3ac64
+arn:aws:ec2:us-east-1:463119698991:volume/vol-08436a8847a7bbf77	arn:aws:ec2:us-east-1:463119698991:security-group-rule/sgr-0294173d3f197794a	arn:aws:ec2:us-east-1:463119698991:security-group-rule/sgr-05250d52a7ecd95c7
+### instances
+### snapshots: 0
+### buckets
+2026-12-05 19:00:19 ci-dias-abris-5261-logs
+2026-12-05 19:00:13 ci-dias-abris-5261-photos
+2026-12-05 18:58:33 ci-dias-abris-5261-tfstate
+### ECR
+### terraform state list: 0 resources
+### scripts/lab-buckets.sh delete (fixed)
+
+aws: [ERROR]: An error occurred (ParamValidation): Error parsing parameter '--delete': Unable to load paramfile file:///tmp/tmp.kBwUcRMt30: [Errno 2] No such file or directory: '/tmp/tmp.kBwUcRMt30'
+### volumes tagged Project: 0
+### VPCs 10.80.0.0/16: 0
+### security groups tagged Project: 0
+### load balancers: 0
+### SSM parameters: 0
+### buckets left:
+2026-12-05 19:00:19 ci-dias-abris-5261-logs
+2026-12-05 19:00:13 ci-dias-abris-5261-photos
+2026-12-05 18:58:33 ci-dias-abris-5261-tfstate
+### scripts/lab-buckets.sh delete (fixed, rerun)
+deleted: s3://ci-dias-abris-5261-photos
+deleted: s3://ci-dias-abris-5261-logs
+### buckets left:
+2026-12-05 18:58:33 ci-dias-abris-5261-tfstate
