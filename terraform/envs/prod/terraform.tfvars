@@ -33,6 +33,6 @@ mysql_instance_type      = "t3.micro"
 clickhouse_instance_type = "t3.small"
 nat_instance_type        = "t4g.nano"
 
-use_lab_role                = false # true on AWS Academy Learner Lab
-github_repo                 = ""    # e.g. "your-github-user/css4005-photo-gallery" -> creates the OIDC CI role
+use_lab_role                = false                          # true on AWS Academy Learner Lab
+github_repo                 = "zhdkss/css4005-photo-gallery" # -> OIDC CI role trusted for this repo (Learner Lab: set "")
 create_github_oidc_provider = true

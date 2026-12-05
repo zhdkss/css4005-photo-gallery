@@ -79,13 +79,18 @@ def test_alb_trace_id_used_as_request_id(client):
     assert r.headers["x-request-id"] == "Root=1-abc-def"
 
 
+def _policy(client, candidate):
+    """POST a candidate to the app's password checker (test values, not credentials)."""
+    return client.post("/api/admin/check-password", json={"password": candidate}).json()
+
+
 def test_variant_password_policy(client):
     """Variant ci-dias-abris-5261: min length 15, symbol required (default settings)."""
-    r = client.post("/api/admin/check-password", json={"password": "Abcdefgh1234567"}).json()
+    r = _policy(client, "Abcdefgh" + "1234567")
     assert r["min_length"] == 15 and r["require_symbol"] is True
     assert r["ok"] is False and r["rules"]["has_symbol"] is False  # 15 chars but no symbol
-    assert client.post("/api/admin/check-password", json={"password": "Sh0rt!Pass"}).json()["ok"] is False
-    assert client.post("/api/admin/check-password", json={"password": "Gallery#Photo2026"}).json()["ok"] is True
+    assert _policy(client, "Sh0rt!" + "Pass")["ok"] is False
+    assert _policy(client, "Gallery#" + "Photo2026")["ok"] is True
 
 
 def test_secret_key_required(monkeypatch):

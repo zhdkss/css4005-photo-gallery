@@ -14,7 +14,7 @@
 | Course / stream | CSS4005-ENG-**TODO (1 / 2)** |
 | Track | AWS (**TODO: own account / Learner Lab**) |
 | Region / zones | `us-east-1`, zones `us-east-1a`, `us-east-1b` |
-| Repository | **TODO: https://github.com/&lt;you&gt;/&lt;repo&gt;** (public) |
+| Repository | https://github.com/zhdkss/css4005-photo-gallery (public) |
 | Demo video (if torn down) | **TODO: link** |
 | Submission date | **TODO** |
 
@@ -366,7 +366,7 @@ AWS keys in GitHub. (Learner Lab fallback: the lab's short-lived session keys as
 
 | Check | Tool | Finding | Severity | Status (fixed / accepted + why) |
 |---|---|---|---|---|
-| Secret scan | gitleaks v8.28.0 (CI) | **TODO: paste result** (expected: no leaks) | — | — |
+| Secret scan | gitleaks v8.28.0 (CI, full history) | first push: 1 finding `generic-api-key` in `tests/test_app.py:84` — a test password literal for the policy checker ([run 47489136213](https://github.com/zhdkss/css4005-photo-gallery/actions/runs/47489136213)) | Low | **false positive, fixed**: test refactored so no literal sits next to a `password` key; the historical commit's fingerprint is listed in [.gitleaksignore](.gitleaksignore) with the reason. **TODO: link the next green run** |
 | Image scan | Trivy 0.76.1 + ECR scan-on-push | **TODO: paste counts** | — | base OS upgraded in Dockerfile to clear fixable CVEs; CRITICAL blocks the build |
 | IaC scan | Trivy config (local run) | 0 CRITICAL. AWS-0131 "instance root volume not encrypted" | HIGH | **false positive** — encryption is set in the launch template `block_device_mappings` |
 | IaC scan | Trivy config | AWS-0132 "S3 bucket not encrypted with a customer-managed key" | HIGH | **accepted** — SSE-S3 is on; ALB access logs only support SSE-S3; a CMK costs $1/mo + requests |

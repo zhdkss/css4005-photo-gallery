@@ -1,0 +1,3 @@
+# Accepted false positive (REPORT.md section 10): a deliberately weak/strong
+# test password in the password-policy unit test, not a credential.
+6bcf9819fb09dd5722a246c952229a1878bce135:tests/test_app.py:generic-api-key:84
