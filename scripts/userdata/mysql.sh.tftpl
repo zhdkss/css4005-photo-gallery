@@ -202,8 +202,47 @@ OnUnitActiveSec=1min
 [Install]
 WantedBy=timers.target
 EOF
+%{ if vm_snapshots ~}
+# ---------- hourly EBS snapshot of the data volume, kept ${backup_retention_days} d ----------
+# Used when DLM is unavailable (AWS Academy Learner Lab denies dlm:*). Same
+# schedule and retention as the DLM policy it replaces (RPO 1 h for the volume).
+cat > /usr/local/sbin/ebs-snapshot.sh <<EOS
+#!/bin/bash
+set -euo pipefail
+export AWS_DEFAULT_REGION=${region}
+VOL=${volume_id}
+SNAP=\$(aws ec2 create-snapshot --volume-id \$VOL --description "$PREFIX mysql $ROLE hourly" \\
+  --tag-specifications "ResourceType=snapshot,Tags=[{Key=Name,Value=$PREFIX-mysql-$ROLE},{Key=Project,Value=$PREFIX},{Key=Snapshot,Value=$PREFIX-mysql-data},{Key=SnapshotCreator,Value=vm-timer}]" \\
+  --query SnapshotId --output text)
+echo "snapshot \$SNAP of \$VOL started"
+CUT=\$(date -u -d "-${backup_retention_days} days" +%Y-%m-%dT%H:%M:%S)
+aws ec2 describe-snapshots --owner-ids self \\
+  --filters Name=volume-id,Values=\$VOL Name=tag:SnapshotCreator,Values=vm-timer \\
+  --query 'Snapshots[].[SnapshotId,StartTime]' --output text |
+  awk -v cut="\$CUT" '\$2 < cut {print \$1}' |
+  while read -r OLD; do aws ec2 delete-snapshot --snapshot-id "\$OLD" && echo "pruned \$OLD"; done
+EOS
+chmod 0700 /usr/local/sbin/ebs-snapshot.sh
+cat > /etc/systemd/system/ebs-snapshot.service <<'UNIT'
+[Unit]
+Description=Hourly EBS snapshot of the MySQL data volume
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ebs-snapshot.sh
+UNIT
+cat > /etc/systemd/system/ebs-snapshot.timer <<'UNIT'
+[Timer]
+OnCalendar=hourly
+Persistent=true
+[Install]
+WantedBy=timers.target
+UNIT
+%{ endif ~}
 systemctl daemon-reload
 systemctl enable --now mysql-backup.timer mysql-metrics.timer
+%{ if vm_snapshots ~}
+systemctl enable --now ebs-snapshot.timer
+%{ endif ~}
 
 # ---------- ship MySQL logs to CloudWatch Logs ----------
 curl -sSfo /tmp/cwagent.deb https://amazoncloudwatch-agent.s3.amazonaws.com/ubuntu/amd64/latest/amazon-cloudwatch-agent.deb

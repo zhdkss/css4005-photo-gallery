@@ -6,6 +6,12 @@ variable "sg_db" { type = string }
 variable "sg_clickhouse" { type = string }
 variable "instance_profile" { type = string }
 variable "dlm_role_arn" { type = string }
+
+variable "dlm_enabled" {
+  description = "false = no DLM policy (AWS Academy Learner Lab denies dlm:*); each MySQL VM snapshots its data volume hourly instead."
+  type        = bool
+  default     = true
+}
 variable "bucket" { type = string }
 variable "db_log_group" { type = string }
 

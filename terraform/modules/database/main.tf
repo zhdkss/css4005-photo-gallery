@@ -45,6 +45,7 @@ resource "aws_launch_template" "mysql" {
     require_symbol        = var.password_require_symbol
     backup_retention_days = var.backup_retention_days
     log_group             = var.db_log_group
+    vm_snapshots          = !var.dlm_enabled
   }))
 
   iam_instance_profile { name = var.instance_profile }
@@ -82,7 +83,9 @@ resource "aws_instance" "mysql" {
     id      = aws_launch_template.mysql[each.key].id
     version = aws_launch_template.mysql[each.key].latest_version
   }
-  lifecycle { ignore_changes = [launch_template] }
+  # same tags as the launch template sets: scripts find VMs by Role
+  tags = { Name = "${var.prefix}-mysql-${each.key}", Role = "mysql-${each.key}" }
+  lifecycle { ignore_changes = [launch_template, user_data] } # user data comes from the launch template
 }
 
 resource "aws_volume_attachment" "mysql_data" {
@@ -140,13 +143,17 @@ resource "aws_instance" "clickhouse" {
     id      = aws_launch_template.clickhouse[0].id
     version = aws_launch_template.clickhouse[0].latest_version
   }
-  lifecycle { ignore_changes = [launch_template] }
+  # same tags as the launch template sets: scripts find VMs by Role
+  tags = { Name = "${var.prefix}-clickhouse", Role = "clickhouse" }
+  lifecycle { ignore_changes = [launch_template, user_data] } # user data comes from the launch template
 }
 
 # ---------- hourly snapshots, kept backup_retention_days ----------
+# DLM when available; otherwise an hourly timer on each MySQL VM (mysql.sh.tftpl).
 resource "aws_dlm_lifecycle_policy" "mysql" {
-  # Untagged provider: the policy object itself carries no tags (Learner Lab's
-  # voclabs role may not call dlm:TagResource). Snapshots are still tagged below.
+  # Untagged provider: the policy object itself carries no tags. Snapshots are
+  # still tagged below.
+  count              = var.dlm_enabled ? 1 : 0
   provider           = aws.untagged
   description        = "${var.prefix} MySQL data hourly keep ${var.backup_retention_days} days"
   execution_role_arn = var.dlm_role_arn

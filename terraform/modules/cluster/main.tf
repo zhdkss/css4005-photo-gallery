@@ -127,7 +127,9 @@ resource "aws_instance" "server" {
     id      = aws_launch_template.server.id
     version = aws_launch_template.server.latest_version
   }
-  lifecycle { ignore_changes = [launch_template] }
+  # same tags as the launch template sets: scripts find VMs by Role
+  tags = { Name = "${var.prefix}-k3s-server", Role = "k3s-server" }
+  lifecycle { ignore_changes = [launch_template, user_data] } # user data comes from the launch template
   depends_on = [aws_s3_object.platform, aws_s3_object.db_endpoints]
 }
 

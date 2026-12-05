@@ -76,6 +76,7 @@ module "database" {
   sg_clickhouse    = module.security.sg_clickhouse
   instance_profile = module.security.db_instance_profile
   dlm_role_arn     = module.security.dlm_role_arn
+  dlm_enabled      = !var.use_lab_role # Learner Lab: hourly snapshot timer on the VMs instead
   bucket           = module.storage.bucket
   db_log_group     = "/${var.prefix}/db/mysql"
 
