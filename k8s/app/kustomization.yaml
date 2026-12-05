@@ -1,0 +1,17 @@
+# Rendered by CI:  kubectl kustomize k8s/app | sed IMAGE/GIT_SHA placeholders
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: photo-gallery
+labels:
+  - pairs:
+      app.kubernetes.io/name: photo-gallery
+      app.kubernetes.io/part-of: ci-dias-abris-5261
+    includeSelectors: false
+resources:
+  - configmap.yaml
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml
+  - hpa.yaml
+  - pdb.yaml
+  - servicemonitor.yaml

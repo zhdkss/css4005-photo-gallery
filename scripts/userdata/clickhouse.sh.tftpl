@@ -1,0 +1,72 @@
+#!/bin/bash
+# Self-hosted ClickHouse (LTS) analytics node in the db tier.
+# The app writes one event per create/update/delete/attach via CLICKHOUSE_URL.
+set -euo pipefail
+exec > >(tee -a /var/log/bootstrap.log) 2>&1
+echo "=== clickhouse bootstrap $(date -Is)"
+
+PREFIX="${prefix}"
+export AWS_DEFAULT_REGION="${region}"
+export DEBIAN_FRONTEND=noninteractive
+
+apt-get update -y
+apt-get install -y unattended-upgrades apt-transport-https ca-certificates curl gnupg
+dpkg-reconfigure -f noninteractive unattended-upgrades
+systemctl disable --now ssh.socket ssh.service || true
+snap install aws-cli --classic
+ln -sf /snap/bin/aws /usr/local/bin/aws
+
+curl -fsSL https://packages.clickhouse.com/rpm/lts/repodata/repomd.xml.key | gpg --dearmor -o /usr/share/keyrings/clickhouse-keyring.gpg
+echo "deb [signed-by=/usr/share/keyrings/clickhouse-keyring.gpg] https://packages.clickhouse.com/deb lts main" > /etc/apt/sources.list.d/clickhouse.list
+apt-get update -y
+apt-get install -y clickhouse-server clickhouse-client prometheus-node-exporter
+
+# small VM: cap memory, listen on the VPC, expose Prometheus metrics
+cat > /etc/clickhouse-server/config.d/platform.xml <<'EOF'
+<clickhouse>
+  <listen_host>0.0.0.0</listen_host>
+  <max_server_memory_usage_to_ram_ratio>0.7</max_server_memory_usage_to_ram_ratio>
+  <mark_cache_size>268435456</mark_cache_size>
+  <prometheus><endpoint>/metrics</endpoint><port>9363</port><metrics>true</metrics><events>true</events><asynchronous_metrics>true</asynchronous_metrics></prometheus>
+</clickhouse>
+EOF
+# the built-in "default" user may only connect from localhost (it manages SQL users)
+cat > /etc/clickhouse-server/users.d/default-localhost.xml <<'EOF'
+<clickhouse><users><default>
+  <networks replace="replace"><ip>::1</ip><ip>127.0.0.1</ip></networks>
+  <access_management>1</access_management>
+</default></users></clickhouse>
+EOF
+chown -R clickhouse:clickhouse /etc/clickhouse-server/config.d /etc/clickhouse-server/users.d
+systemctl enable clickhouse-server
+systemctl restart clickhouse-server
+until clickhouse-client -q 'SELECT 1' >/dev/null 2>&1; do sleep 2; done
+
+umask 077
+SQL=$(mktemp); trap 'shred -u "$SQL" 2>/dev/null || rm -f "$SQL"' EXIT
+CH_PW=$(aws ssm get-parameter --with-decryption --name "/$PREFIX/clickhouse/analytics" --query Parameter.Value --output text)
+cat > "$SQL" <<EOF
+CREATE DATABASE IF NOT EXISTS gallery;
+CREATE SETTINGS PROFILE IF NOT EXISTS app_limits SETTINGS max_memory_usage = 400000000, max_execution_time = 30;
+CREATE USER IF NOT EXISTS analytics IDENTIFIED WITH sha256_password BY '$CH_PW' HOST IP '${app_cidr}' SETTINGS PROFILE 'app_limits';
+ALTER USER analytics IDENTIFIED WITH sha256_password BY '$CH_PW';
+GRANT CREATE TABLE, INSERT, SELECT ON gallery.* TO analytics;
+EOF
+clickhouse-client --multiquery < "$SQL"
+unset CH_PW
+
+# logs -> CloudWatch
+curl -sSfo /tmp/cwagent.deb https://amazoncloudwatch-agent.s3.amazonaws.com/ubuntu/amd64/latest/amazon-cloudwatch-agent.deb
+dpkg -i /tmp/cwagent.deb
+usermod -aG clickhouse cwagent
+cat > /opt/aws/amazon-cloudwatch-agent/etc/cw.json <<'EOF'
+{
+  "agent": { "run_as_user": "cwagent" },
+  "logs": { "logs_collected": { "files": { "collect_list": [
+    { "file_path": "/var/log/clickhouse-server/clickhouse-server.err.log", "log_group_name": "/${prefix}/db/clickhouse", "log_stream_name": "clickhouse-err" }
+  ] } } }
+}
+EOF
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s \
+  -c file:/opt/aws/amazon-cloudwatch-agent/etc/cw.json
+echo "=== clickhouse ready $(date -Is)"

@@ -1,0 +1,299 @@
+# Grafana dashboard as code: RED metrics, pods/HPA, nodes, MySQL.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: photo-gallery-dashboard
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  photo-gallery.json: |
+    {
+     "uid": "ci-dias-abris-5261",
+     "title": "ci-dias-abris-5261 photo-gallery platform",
+     "schemaVersion": 39,
+     "time": {
+      "from": "now-1h",
+      "to": "now"
+     },
+     "refresh": "10s",
+     "tags": [
+      "ci-dias-abris-5261"
+     ],
+     "panels": [
+      {
+       "id": 1,
+       "type": "timeseries",
+       "title": "Requests/s by route & status (Rate)",
+       "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "targets": [
+        {
+         "expr": "sum by (route, status) (rate(http_requests_total{route!=\"/metrics\"}[1m]))",
+         "legendFormat": "{{route}} {{status}}",
+         "refId": "A"
+        }
+       ]
+      },
+      {
+       "id": 2,
+       "type": "timeseries",
+       "title": "5xx error ratio (Errors)",
+       "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "targets": [
+        {
+         "expr": "sum(rate(http_requests_total{status=~\"5..\"}[1m])) / clamp_min(sum(rate(http_requests_total[1m])), 1e-9)",
+         "legendFormat": "5xx ratio",
+         "refId": "A"
+        }
+       ]
+      },
+      {
+       "id": 3,
+       "type": "timeseries",
+       "title": "Latency p50 / p95 (Duration)",
+       "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "targets": [
+        {
+         "expr": "histogram_quantile(0.50, sum by (le) (rate(http_request_duration_seconds_bucket[2m])))",
+         "legendFormat": "p50",
+         "refId": "B"
+        },
+        {
+         "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[2m])))",
+         "legendFormat": "p95",
+         "refId": "A"
+        }
+       ]
+      },
+      {
+       "id": 4,
+       "type": "timeseries",
+       "title": "HPA replicas (current vs desired, target CPU 60%)",
+       "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "targets": [
+        {
+         "expr": "kube_horizontalpodautoscaler_status_current_replicas{namespace=\"photo-gallery\"}",
+         "legendFormat": "current",
+         "refId": "A"
+        },
+        {
+         "expr": "kube_horizontalpodautoscaler_status_desired_replicas{namespace=\"photo-gallery\"}",
+         "legendFormat": "desired",
+         "refId": "B"
+        }
+       ]
+      },
+      {
+       "id": 5,
+       "type": "timeseries",
+       "title": "Pod restarts",
+       "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "targets": [
+        {
+         "expr": "sum by (pod) (kube_pod_container_status_restarts_total{namespace=\"photo-gallery\"})",
+         "legendFormat": "{{pod}}",
+         "refId": "A"
+        }
+       ]
+      },
+      {
+       "id": 6,
+       "type": "timeseries",
+       "title": "Pod CPU (cores)",
+       "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "targets": [
+        {
+         "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"photo-gallery\",container=\"app\"}[1m]))",
+         "legendFormat": "{{pod}}",
+         "refId": "A"
+        }
+       ]
+      },
+      {
+       "id": 7,
+       "type": "timeseries",
+       "title": "Node CPU %",
+       "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "targets": [
+        {
+         "expr": "100 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[2m])) * 100",
+         "legendFormat": "{{instance}}",
+         "refId": "A"
+        }
+       ]
+      },
+      {
+       "id": 8,
+       "type": "timeseries",
+       "title": "Node memory used %",
+       "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "targets": [
+        {
+         "expr": "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)",
+         "legendFormat": "{{instance}}",
+         "refId": "A"
+        }
+       ]
+      },
+      {
+       "id": 9,
+       "type": "timeseries",
+       "title": "App pods per node",
+       "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 8
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "targets": [
+        {
+         "expr": "count by (node) (kube_pod_info{namespace=\"photo-gallery\", created_by_kind=\"ReplicaSet\"})",
+         "legendFormat": "{{node}}",
+         "refId": "A"
+        }
+       ]
+      },
+      {
+       "id": 10,
+       "type": "timeseries",
+       "title": "MySQL replication lag (s)",
+       "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 8
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "targets": [
+        {
+         "expr": "mysql_slave_status_seconds_behind_master",
+         "legendFormat": "{{role}}",
+         "refId": "A"
+        }
+       ]
+      },
+      {
+       "id": 11,
+       "type": "timeseries",
+       "title": "MySQL connections",
+       "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 12,
+        "h": 8
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "targets": [
+        {
+         "expr": "mysql_global_status_threads_connected",
+         "legendFormat": "{{role}}",
+         "refId": "A"
+        }
+       ]
+      },
+      {
+       "id": 12,
+       "type": "timeseries",
+       "title": "MySQL data disk used %",
+       "gridPos": {
+        "x": 12,
+        "y": 40,
+        "w": 12,
+        "h": 8
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "targets": [
+        {
+         "expr": "100 * (1 - node_filesystem_avail_bytes{mountpoint=\"/var/lib/mysql\"} / node_filesystem_size_bytes{mountpoint=\"/var/lib/mysql\"})",
+         "legendFormat": "{{instance}}",
+         "refId": "A"
+        }
+       ]
+      }
+     ]
+    }

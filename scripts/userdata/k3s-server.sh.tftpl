@@ -1,0 +1,158 @@
+#!/bin/bash
+# k3s SERVER node (Ubuntu 24.04). Rendered by Terraform templatefile():
+# only non-secret values are interpolated here. The join token and every
+# password are read from SSM Parameter Store at boot with the instance role.
+set -euo pipefail
+exec > >(tee -a /var/log/bootstrap.log) 2>&1
+echo "=== k3s server bootstrap $(date -Is)"
+
+PREFIX="${prefix}"
+REGION="${region}"
+BUCKET="${bucket}"
+SERVER_IP="${server_ip}"
+export AWS_DEFAULT_REGION="$REGION"
+
+# ---------- base hardening ----------
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -y
+apt-get install -y unattended-upgrades jq python3 curl
+dpkg-reconfigure -f noninteractive unattended-upgrades   # automatic security updates
+systemctl disable --now ssh.socket ssh.service || true     # no sshd: SSM Session Manager only
+snap install aws-cli --classic
+ln -sf /snap/bin/aws /usr/local/bin/aws
+
+imds() {
+  local t; t=$(curl -sX PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 60')
+  curl -s -H "X-aws-ec2-metadata-token: $t" "http://169.254.169.254/latest/meta-data/$1"
+}
+AZ=$(imds placement/availability-zone)
+
+param() { aws ssm get-parameter --with-decryption --name "/$PREFIX/$1" --query Parameter.Value --output text; }
+
+# ---------- k3s platform manifests (Traefik NodePort, monitoring, logging) ----------
+mkdir -p /var/lib/rancher/k3s/server/manifests
+aws s3 sync "s3://$BUCKET/bootstrap/platform/" /var/lib/rancher/k3s/server/manifests/
+
+# ---------- k3s server ----------
+K3S_TOKEN=$(param k3s/token)
+curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL="${channel}" K3S_TOKEN="$K3S_TOKEN" sh -s - server \
+  --node-ip "$SERVER_IP" \
+  --tls-san "$SERVER_IP" \
+  --node-label "topology.kubernetes.io/zone=$AZ" \
+  --node-label "node-role.${prefix}/control=true" \
+  --disable servicelb \
+  --secrets-encryption \
+  --write-kubeconfig-mode 0600
+unset K3S_TOKEN
+export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+
+until kubectl get --raw /readyz >/dev/null 2>&1; do sleep 5; done
+until kubectl get ns photo-gallery >/dev/null 2>&1; do sleep 5; done
+
+# DB endpoints are created once; failover patches them later (never reset by CI).
+aws s3 cp "s3://$BUCKET/bootstrap/db-endpoints.yaml" /root/db-endpoints.yaml
+kubectl create -f /root/db-endpoints.yaml 2>/dev/null || echo "db endpoints already exist"
+
+# ---------- helper: k8s Secrets built from SSM (re-run hourly => rotation) ----------
+cat > /usr/local/sbin/sync-secrets.sh <<'EOS'
+#!/bin/bash
+set -euo pipefail
+export KUBECONFIG=/etc/rancher/k3s/k3s.yaml AWS_DEFAULT_REGION=__REGION__
+P=__PREFIX__
+param() { aws ssm get-parameter --with-decryption --name "/$P/$1" --query Parameter.Value --output text; }
+umask 077
+D=$(mktemp -d); trap 'rm -rf "$D"' EXIT
+param app/secret_key > "$D/SECRET_KEY"
+param db/app_rw      > "$D/DB_PASSWORD"
+CH_PW=$(param clickhouse/analytics)
+python3 -c 'import sys,urllib.parse;print("clickhouse://analytics:"+urllib.parse.quote(sys.argv[1],safe="")+"@clickhouse.photo-gallery.svc.cluster.local:8123/gallery")' "$CH_PW" > "$D/CLICKHOUSE_URL"
+kubectl -n photo-gallery create secret generic photo-gallery-secrets \
+  --from-file="$D/SECRET_KEY" --from-file="$D/DB_PASSWORD" --from-file="$D/CLICKHOUSE_URL" \
+  --dry-run=client -o yaml | kubectl apply -f -
+param app/grafana_admin > "$D/admin-password"; echo -n admin > "$D/admin-user"
+kubectl -n monitoring create secret generic grafana-admin \
+  --from-file="$D/admin-user" --from-file="$D/admin-password" --dry-run=client -o yaml | kubectl apply -f -
+echo "secrets synced $(date -Is)"
+EOS
+
+# ---------- helper: ECR image-pull secret (token lives 12 h, refreshed every 6 h) ----------
+cat > /usr/local/sbin/ecr-pull-secret.sh <<'EOS'
+#!/bin/bash
+set -euo pipefail
+export KUBECONFIG=/etc/rancher/k3s/k3s.yaml AWS_DEFAULT_REGION=__REGION__
+ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+REGISTRY="$ACCOUNT.dkr.ecr.__REGION__.amazonaws.com"
+kubectl -n photo-gallery create secret docker-registry ecr-pull \
+  --docker-server="$REGISTRY" --docker-username=AWS \
+  --docker-password="$(aws ecr get-login-password)" \
+  --dry-run=client -o yaml | kubectl apply -f -
+echo "ecr-pull refreshed $(date -Is)"
+EOS
+
+# ---------- helper: deploy one immutable image tag (called by CI through SSM) ----------
+cat > /usr/local/sbin/deploy-app.sh <<'EOS'
+#!/bin/bash
+# usage: deploy-app.sh <git-sha>     (manifests rendered by CI into s3://BUCKET/deploy/<sha>/)
+#        deploy-app.sh --undo        (kubectl rollout undo)
+set -euo pipefail
+export KUBECONFIG=/etc/rancher/k3s/k3s.yaml AWS_DEFAULT_REGION=__REGION__
+NS=photo-gallery
+if [ "$${1:-}" = "--undo" ]; then
+  kubectl -n $NS rollout undo deploy/photo-gallery
+else
+  TAG="$1"
+  aws s3 cp "s3://__BUCKET__/deploy/$TAG/manifests.yaml" /tmp/manifests.yaml
+  /usr/local/sbin/ecr-pull-secret.sh
+  kubectl apply -f /tmp/manifests.yaml
+  kubectl -n $NS annotate deploy/photo-gallery kubernetes.io/change-cause="deploy $TAG" --overwrite
+fi
+# fails (non-zero) if the new pods never pass their readiness probe
+kubectl -n $NS rollout status deploy/photo-gallery --timeout=240s
+kubectl -n $NS rollout history deploy/photo-gallery | tail -5
+kubectl -n $NS get pods -o wide
+EOS
+
+# ---------- helper: forget nodes the ASG terminated ----------
+cat > /usr/local/sbin/prune-nodes.sh <<'EOS'
+#!/bin/bash
+export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+now=$(date +%s)
+kubectl get nodes -o json | jq -r --argjson now "$now" '.items[]
+  | select(.metadata.labels["node-role.kubernetes.io/control-plane"] != "true")
+  | select(any(.status.conditions[]; .type=="Ready" and .status!="True"
+      and ($now - (.lastTransitionTime|fromdateiso8601)) > 600))
+  | .metadata.name' | xargs -r kubectl delete node
+EOS
+
+sed -i "s/__REGION__/$REGION/g; s/__PREFIX__/$PREFIX/g; s/__BUCKET__/$BUCKET/g" /usr/local/sbin/*.sh
+chmod 0700 /usr/local/sbin/*.sh
+
+# ---------- systemd timers ----------
+mk_timer() { # name, interval, description
+  cat > /etc/systemd/system/$1.service <<EOU
+[Unit]
+Description=$3
+After=k3s.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/$1.sh
+EOU
+  cat > /etc/systemd/system/$1.timer <<EOU
+[Unit]
+Description=$3 (timer)
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=$2
+[Install]
+WantedBy=timers.target
+EOU
+}
+mk_timer sync-secrets 1h "Sync k8s Secrets from SSM Parameter Store"
+mk_timer ecr-pull-secret 6h "Refresh ECR image-pull secret"
+mk_timer prune-nodes 5min "Delete k8s nodes terminated by the ASG"
+systemctl daemon-reload
+systemctl enable --now sync-secrets.timer ecr-pull-secret.timer prune-nodes.timer
+/usr/local/sbin/sync-secrets.sh
+/usr/local/sbin/ecr-pull-secret.sh
+
+echo "=== k3s server ready $(date -Is)"

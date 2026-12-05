@@ -1,0 +1,36 @@
+#!/bin/bash
+# k3s AGENT node (Ubuntu 24.04) launched by the ASG in either app subnet.
+# Joins the server at boot; the join token comes from SSM, never from user data.
+set -euo pipefail
+exec > >(tee -a /var/log/bootstrap.log) 2>&1
+echo "=== k3s agent bootstrap $(date -Is)"
+
+PREFIX="${prefix}"
+export AWS_DEFAULT_REGION="${region}"
+
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -y
+apt-get install -y unattended-upgrades curl
+dpkg-reconfigure -f noninteractive unattended-upgrades
+systemctl disable --now ssh.socket ssh.service || true
+snap install aws-cli --classic
+ln -sf /snap/bin/aws /usr/local/bin/aws
+
+imds() {
+  local t; t=$(curl -sX PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 60')
+  curl -s -H "X-aws-ec2-metadata-token: $t" "http://169.254.169.254/latest/meta-data/$1"
+}
+AZ=$(imds placement/availability-zone)
+MY_IP=$(imds local-ipv4)
+
+# wait for the control plane (first boot of the whole platform)
+until curl -sk "https://${server_ip}:6443/ping" >/dev/null; do echo "waiting for k3s server"; sleep 10; done
+
+K3S_TOKEN=$(aws ssm get-parameter --with-decryption --name "/$PREFIX/k3s/token" --query Parameter.Value --output text)
+curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL="${channel}" K3S_TOKEN="$K3S_TOKEN" \
+  K3S_URL="https://${server_ip}:6443" sh -s - agent \
+  --node-ip "$MY_IP" \
+  --node-label "topology.kubernetes.io/zone=$AZ" \
+  --node-label "node-role.${prefix}/worker=true"
+unset K3S_TOKEN
+echo "=== k3s agent joined from $AZ $(date -Is)"

@@ -1,0 +1,22 @@
+# Non-secret configuration. Secrets (SECRET_KEY, DB_PASSWORD, CLICKHOUSE_URL)
+# come from the photo-gallery-secrets Secret, built on the k3s server from
+# SSM Parameter Store (scripts/userdata/k3s-server.sh.tftpl: sync-secrets.sh).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: photo-gallery-config
+data:
+  APP_NAME: "Photo Gallery"
+  APP_OWNER: "CHANGE-ME Full Name (student ID)"   # shown on / and /info: put your name + ID
+  # ${DB_PASSWORD} is substituted (URL-encoded) by the app from DB_PASSWORD_FILE.
+  # "mysql" is a selector-less Service whose EndpointSlice points at the primary;
+  # the failover script re-points it at the promoted replica.
+  DB_URL: "mysql+pymysql://app_rw:${DB_PASSWORD}@mysql.photo-gallery.svc.cluster.local:3306/gallery"
+  STORAGE_BACKEND: "s3"
+  BUCKET: "ci-dias-abris-5261-photos"
+  AWS_DEFAULT_REGION: "us-east-1"
+  PRESIGN_EXPIRY_SECONDS: "300"
+  PASSWORD_MIN_LENGTH: "15"        # variant password_min_length
+  PASSWORD_REQUIRE_SYMBOL: "true"  # variant password_require_symbol
+  LOG_LEVEL: "INFO"
+  LOG_FORMAT: "json"

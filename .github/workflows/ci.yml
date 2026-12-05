@@ -1,0 +1,180 @@
+# lint -> test -> secret scan -> IaC checks -> build -> image scan -> push (git SHA) -> deploy -> smoke test
+# Deploy runs only on pushes to main once the platform exists (repo variable DEPLOY_ENABLED=true).
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+  PREFIX: ci-dias-abris-5261
+  ECR_REPOSITORY: ci-dias-abris-5261/photo-gallery
+  TRIVY_IMAGE: aquasec/trivy:0.76.1
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Lint
+        run: ruff check . && ruff format --check .
+      - name: Unit tests + variant checks (password policy 15/symbol, HPA 60, thresholds)
+        run: pytest -q
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # whole history
+      - name: gitleaks (fails the build on any finding)
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.28.0 \
+            git /repo --redact --verbose --exit-code 1 --report-path /repo/gitleaks.json --report-format json
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitleaks-report
+          path: gitleaks.json
+          if-no-files-found: ignore
+
+  iac:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ">=1.10.0 <2.0.0"
+      - name: terraform fmt
+        run: terraform fmt -check -recursive terraform
+      - name: terraform validate
+        run: |
+          for d in terraform/envs/prod terraform/bootstrap; do
+            terraform -chdir=$d init -backend=false -input=false
+            terraform -chdir=$d validate
+          done
+      - name: Password policy test (terraform test on the generator, no cloud needed)
+        run: |
+          terraform -chdir=terraform/modules/passwords init -input=false
+          terraform -chdir=terraform/modules/passwords test
+      - name: IaC scan (Trivy config) - fail on CRITICAL, report HIGH
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src $TRIVY_IMAGE config \
+            --severity HIGH,CRITICAL --ignorefile .trivyignore --format table --output trivy-config.txt .
+          cat trivy-config.txt
+          docker run --rm -v "$PWD:/src" -w /src $TRIVY_IMAGE config \
+            --severity CRITICAL --ignorefile .trivyignore --exit-code 1 .
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-config-report
+          path: trivy-config.txt
+          if-no-files-found: ignore
+
+  build-scan-push:
+    needs: [lint-test, secret-scan, iac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # GitHub OIDC -> AWS role (no long-lived keys)
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t photo-gallery:${{ github.sha }} .
+      - name: Image scan (Trivy) - fail on CRITICAL
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock $TRIVY_IMAGE image \
+            --severity HIGH,CRITICAL --ignore-unfixed --format table photo-gallery:${{ github.sha }} | tee trivy-image.txt
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock $TRIVY_IMAGE image \
+            --severity CRITICAL --ignore-unfixed --exit-code 1 photo-gallery:${{ github.sha }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trivy-image-report
+          path: trivy-image.txt
+          if-no-files-found: ignore
+
+      - name: AWS credentials (OIDC role)
+        if: github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true' && vars.AWS_ROLE_ARN != ''
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: AWS credentials (Learner Lab short-lived session keys)
+        if: github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true' && vars.AWS_ROLE_ARN == ''
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Push to ECR with an immutable tag (git SHA)
+        id: meta
+        if: github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true'
+        run: |
+          REGISTRY=$(aws sts get-caller-identity --query Account --output text).dkr.ecr.$AWS_REGION.amazonaws.com
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
+          IMAGE="$REGISTRY/$ECR_REPOSITORY:${{ github.sha }}"
+          docker tag photo-gallery:${{ github.sha }} "$IMAGE"
+          docker push "$IMAGE"
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: build-scan-push
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: AWS credentials (OIDC role)
+        if: vars.AWS_ROLE_ARN != ''
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: AWS credentials (Learner Lab)
+        if: vars.AWS_ROLE_ARN == ''
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Render manifests for this SHA
+        run: |
+          kubectl kustomize k8s/app \
+            | sed -e "s#IMAGE_PLACEHOLDER#${{ needs.build-scan-push.outputs.image }}#" \
+                  -e "s#GIT_SHA_PLACEHOLDER#${{ github.sha }}#" > manifests.yaml
+          grep -q "image: .*:${{ github.sha }}" manifests.yaml
+          aws s3 cp manifests.yaml "s3://$PREFIX-photos/deploy/${{ github.sha }}/manifests.yaml" --sse AES256
+      - name: Rolling update on the cluster (fails if readiness probes never pass)
+        run: scripts/ssm-run.sh k3s-server "/usr/local/sbin/deploy-app.sh ${{ github.sha }}"
+      - name: Smoke test through the ALB
+        run: |
+          ALB=$(aws elbv2 describe-load-balancers --names "$PREFIX-alb" --query 'LoadBalancers[0].DNSName' --output text)
+          for i in $(seq 1 20); do
+            curl -skf "https://$ALB/info" | tee info.json && grep -q "${{ github.sha }}" info.json && exit 0
+            sleep 6
+          done
+          echo "new version not served through the ALB"; exit 1

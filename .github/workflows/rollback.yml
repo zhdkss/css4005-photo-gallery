@@ -1,0 +1,47 @@
+# Manual rollback: redeploy a previous immutable tag, or `kubectl rollout undo`.
+name: rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      git_sha:
+        description: "Previous git SHA to redeploy (leave empty for kubectl rollout undo)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  AWS_REGION: us-east-1
+  PREFIX: ci-dias-abris-5261
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - if: vars.AWS_ROLE_ARN != ''
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - if: vars.AWS_ROLE_ARN == ''
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Roll back
+        env:
+          SHA: ${{ inputs.git_sha }}
+        run: |
+          if [ -n "$SHA" ]; then
+            [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "git_sha must be a full 40-char SHA"; exit 1; }
+            scripts/ssm-run.sh k3s-server "/usr/local/sbin/deploy-app.sh $SHA"
+          else
+            scripts/ssm-run.sh k3s-server "/usr/local/sbin/deploy-app.sh --undo"
+          fi

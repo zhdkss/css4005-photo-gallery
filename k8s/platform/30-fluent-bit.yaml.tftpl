@@ -1,0 +1,43 @@
+# Ships the app pods' JSON logs to CloudWatch Logs (node role, no keys).
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: fluent-bit
+  namespace: kube-system
+spec:
+  repo: https://fluent.github.io/helm-charts
+  chart: fluent-bit
+  version: "0.58.4"
+  targetNamespace: logging
+  valuesContent: |-
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+      limits: { memory: 96Mi }
+    tolerations:
+      - operator: Exists
+    config:
+      inputs: |
+        [INPUT]
+            Name              tail
+            Tag               kube.*
+            Path              /var/log/containers/*_photo-gallery_*.log
+            multiline.parser  cri
+            Mem_Buf_Limit     5MB
+            Skip_Long_Lines   On
+            Refresh_Interval  10
+      filters: |
+        [FILTER]
+            Name          kubernetes
+            Match         kube.*
+            Merge_Log     On
+            Keep_Log      Off
+            Labels        Off
+            Annotations   Off
+      outputs: |
+        [OUTPUT]
+            Name               cloudwatch_logs
+            Match              kube.*
+            region             ${region}
+            log_group_name     ${app_log_group}
+            log_stream_prefix  pod.
+            auto_create_group  false

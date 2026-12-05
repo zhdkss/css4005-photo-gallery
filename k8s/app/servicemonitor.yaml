@@ -1,0 +1,11 @@
+# Prometheus (kube-prometheus-stack) scrapes /metrics of every app pod.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: photo-gallery
+  labels: { release: monitoring }
+spec:
+  selector:
+    matchLabels: { app: photo-gallery }
+  endpoints:
+    - { port: http, path: /metrics, interval: 15s }

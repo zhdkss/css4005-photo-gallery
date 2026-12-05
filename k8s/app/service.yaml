@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: photo-gallery
+  labels: { app: photo-gallery }
+spec:
+  selector: { app: photo-gallery }
+  ports:
+    - { name: http, port: 80, targetPort: http }

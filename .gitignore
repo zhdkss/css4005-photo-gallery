@@ -1,0 +1,30 @@
+.env
+*.env
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+data/
+.DS_Store
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+# variant values only (no secrets) - required by the assignment
+!terraform/envs/prod/terraform.tfvars
+.terraform.lock.hcl.bak
+terraform/bootstrap/terraform.tfstate*
+# keys
+*.pem
+*.key
+
+# drill / load-test evidence (screenshots go into docs/evidence)
+evidence/*.tmp
+gitleaks.json
+trivy-*.txt
+manifests.yaml

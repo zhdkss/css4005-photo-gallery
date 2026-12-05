@@ -1,0 +1,25 @@
+# variant: hpa_cpu_target = 60, traffic_pattern = spiky -> scale up fast, down slowly
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: photo-gallery
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: photo-gallery }
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 60 }
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - { type: Percent, value: 100, periodSeconds: 15 }
+        - { type: Pods, value: 4, periodSeconds: 15 }
+      selectPolicy: Max
+    scaleDown:
+      stabilizationWindowSeconds: 180
+      policies:
+        - { type: Percent, value: 50, periodSeconds: 60 }

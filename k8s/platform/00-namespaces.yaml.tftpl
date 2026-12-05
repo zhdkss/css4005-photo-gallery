@@ -1,0 +1,18 @@
+# Auto-deployed by k3s from /var/lib/rancher/k3s/server/manifests (copied from S3 at boot).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: photo-gallery
+  labels:
+    pod-security.kubernetes.io/enforce: restricted   # non-root, no privilege escalation, seccomp
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: logging

@@ -1,0 +1,50 @@
+# Selector-less Services for the self-hosted databases on VMs (db subnets).
+# Created ONCE by the k3s server at boot. scripts/drills/db-failover.sh patches
+# the "mysql" EndpointSlice to the promoted replica; CI never touches it.
+apiVersion: v1
+kind: Service
+metadata: { name: mysql, namespace: photo-gallery }
+spec:
+  ports: [{ name: mysql, port: 3306, targetPort: 3306 }]
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: mysql-vm
+  namespace: photo-gallery
+  labels: { kubernetes.io/service-name: mysql, endpointslice.kubernetes.io/managed-by: ci-dias-abris-5261 }
+addressType: IPv4
+ports: [{ name: mysql, port: 3306, protocol: TCP }]
+endpoints: [{ addresses: ["${mysql_primary}"] }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: mysql-ro, namespace: photo-gallery }
+spec:
+  ports: [{ name: mysql, port: 3306, targetPort: 3306 }]
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: mysql-ro-vm
+  namespace: photo-gallery
+  labels: { kubernetes.io/service-name: mysql-ro, endpointslice.kubernetes.io/managed-by: ci-dias-abris-5261 }
+addressType: IPv4
+ports: [{ name: mysql, port: 3306, protocol: TCP }]
+endpoints: [{ addresses: ["${mysql_replica}"] }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: clickhouse, namespace: photo-gallery }
+spec:
+  ports: [{ name: http, port: 8123, targetPort: 8123 }]
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: clickhouse-vm
+  namespace: photo-gallery
+  labels: { kubernetes.io/service-name: clickhouse, endpointslice.kubernetes.io/managed-by: ci-dias-abris-5261 }
+addressType: IPv4
+ports: [{ name: http, port: 8123, protocol: TCP }]
+endpoints: [{ addresses: ["${clickhouse_ip}"] }]

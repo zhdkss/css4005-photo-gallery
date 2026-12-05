@@ -1,0 +1,89 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: photo-gallery
+spec:
+  replicas: 2
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels: { app: photo-gallery }
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0   # never fewer ready pods than desired -> zero failed requests
+      maxSurge: 1
+  template:
+    metadata:
+      labels: { app: photo-gallery }
+    spec:
+      imagePullSecrets:
+        - name: ecr-pull           # built on the server from the node role, refreshed every 6 h
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      affinity:
+        nodeAffinity:              # app pods run on the ASG agents, not on the control-plane VM
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - { key: node-role.kubernetes.io/control-plane, operator: DoesNotExist }
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway   # spread over both AZs, but keep serving if one AZ is gone
+          labelSelector: { matchLabels: { app: photo-gallery } }
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: { matchLabels: { app: photo-gallery } }
+      containers:
+        - name: app
+          image: IMAGE_PLACEHOLDER
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 8000 }
+          envFrom:
+            - configMapRef: { name: photo-gallery-config }
+          env:
+            - { name: SECRET_KEY_FILE, value: /run/secrets/app/SECRET_KEY }
+            - { name: DB_PASSWORD_FILE, value: /run/secrets/app/DB_PASSWORD }
+            - { name: CLICKHOUSE_URL_FILE, value: /run/secrets/app/CLICKHOUSE_URL }
+            - { name: GIT_SHA, value: GIT_SHA_PLACEHOLDER }
+            - { name: APP_VERSION, value: GIT_SHA_PLACEHOLDER }
+          resources:
+            requests: { cpu: 100m, memory: 160Mi }
+            limits: { cpu: 500m, memory: 384Mi }
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 5
+            failureThreshold: 2
+          lifecycle:
+            preStop:          # let Traefik/ALB stop sending before uvicorn shuts down
+              exec: { command: ["python", "-c", "import time; time.sleep(8)"] }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: secrets, mountPath: /run/secrets/app, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+            - { name: data, mountPath: /app/data }
+      volumes:
+        - name: secrets
+          secret:
+            secretName: photo-gallery-secrets
+            defaultMode: 0440   # root:app(10001) r--r----- : only the app group can read
+        - name: tmp
+          emptyDir: { sizeLimit: 64Mi }
+        - name: data
+          emptyDir: { sizeLimit: 16Mi }

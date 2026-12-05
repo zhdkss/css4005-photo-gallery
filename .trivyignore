@@ -1,0 +1,10 @@
+# Accepted IaC findings (justification in REPORT.md section 10). Both ID styles listed for old/new Trivy.
+# Public ALB must accept 80/443 from the internet.
+AVD-AWS-0107
+AWS-0107
+# Public ALB is internet-facing by design.
+AVD-AWS-0053
+AWS-0053
+# VMs need outbound internet (via NAT instance) for packages, SSM, ECR.
+AVD-AWS-0104
+AWS-0104

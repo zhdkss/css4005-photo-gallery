@@ -1,0 +1,131 @@
+# Prometheus + Grafana + Alertmanager (-> SNS) + kube-state-metrics + node-exporter.
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: monitoring
+  namespace: kube-system
+spec:
+  repo: https://prometheus-community.github.io/helm-charts
+  chart: kube-prometheus-stack
+  version: "94.4.2"
+  targetNamespace: monitoring
+  valuesContent: |-
+    # k3s runs these inside the k3s binary: there is nothing to scrape separately
+    kubeEtcd: { enabled: false }
+    kubeControllerManager: { enabled: false }
+    kubeScheduler: { enabled: false }
+    kubeProxy: { enabled: false }
+    defaultRules:
+      rules: { etcd: false, kubeSchedulerAlerting: false, kubeSchedulerRecording: false, kubeControllerManager: false, kubeProxy: false }
+
+    prometheus:
+      prometheusSpec:
+        retention: 2d
+        retentionSize: 3GB
+        scrapeInterval: 15s
+        nodeSelector: { "node-role.${prefix}/control": "true" }
+        resources:
+          requests: { cpu: 100m, memory: 300Mi }
+          limits: { memory: 800Mi }
+        serviceMonitorSelectorNilUsesHelmValues: false
+        podMonitorSelectorNilUsesHelmValues: false
+        ruleSelectorNilUsesHelmValues: false
+        additionalScrapeConfigs:
+          - job_name: mysql
+            static_configs:
+              - targets: ["${mysql_primary}:9104"]
+                labels: { role: primary }
+              - targets: ["${mysql_replica}:9104"]
+                labels: { role: replica }
+          - job_name: db-nodes
+            static_configs:
+              - targets: ["${mysql_primary}:9100", "${mysql_replica}:9100", "${clickhouse_ip}:9100"]
+
+    alertmanager:
+      config:
+        route:
+          receiver: sns
+          group_by: [alertname]
+          group_wait: 30s
+          repeat_interval: 4h
+          routes:
+            - matchers: ['alertname = "Watchdog"']
+              receiver: "null"
+            - matchers: ['alertname = "InfoInhibitor"']
+              receiver: "null"
+        receivers:
+          - name: "null"
+          - name: sns
+            sns_configs:
+              - topic_arn: ${sns_topic_arn}
+                sigv4: { region: ${region} }   # node instance role through IMDS, no keys
+                subject: '[${prefix}] {{ .Status | toUpper }} {{ .CommonLabels.alertname }}'
+                message: '{{ range .Alerts }}{{ .Annotations.summary }} {{ .Annotations.description }}{{ "\n" }}{{ end }}'
+                send_resolved: true
+      alertmanagerSpec:
+        resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { memory: 96Mi } }
+
+    grafana:
+      admin:
+        existingSecret: grafana-admin      # from SSM via sync-secrets.sh
+        userKey: admin-user
+        passwordKey: admin-password
+      persistence: { enabled: false }       # dashboards are code (ConfigMaps), nothing to persist
+      resources: { requests: { cpu: 20m, memory: 96Mi }, limits: { memory: 256Mi } }
+      sidecar:
+        dashboards: { enabled: true, label: grafana_dashboard, searchNamespace: ALL }
+
+    kube-state-metrics:
+      resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { memory: 128Mi } }
+    prometheus-node-exporter:
+      resources: { requests: { cpu: 10m, memory: 24Mi }, limits: { memory: 64Mi } }
+    prometheusOperator:
+      resources: { requests: { cpu: 20m, memory: 48Mi }, limits: { memory: 160Mi } }
+
+    additionalPrometheusRulesMap:
+      platform:
+        groups:
+          - name: ${prefix}.rules
+            rules:
+              - alert: App5xxAboveVariant
+                expr: sum(rate(http_requests_total{status=~"5.."}[2m])) * 60 > 5
+                for: 1m
+                labels: { severity: critical }
+                annotations:
+                  summary: "photo-gallery 5xx above 5/min (variant alert_5xx_per_min)"
+                  description: "{{ $value | humanize }} 5xx per minute"
+              - alert: NodeCpuAboveVariant
+                expr: 100 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[2m])) * 100 > ${alert_cpu_pct}
+                for: 3m
+                labels: { severity: warning }
+                annotations:
+                  summary: "CPU above ${alert_cpu_pct}% on {{ $labels.instance }}"
+              - alert: AppPodRestarting
+                expr: increase(kube_pod_container_status_restarts_total{namespace="photo-gallery"}[10m]) > 2
+                labels: { severity: warning }
+                annotations:
+                  summary: "pod {{ $labels.pod }} restarted more than twice in 10 min"
+              - alert: HpaAtMaxReplicas
+                expr: kube_horizontalpodautoscaler_status_current_replicas{namespace="photo-gallery"} >= kube_horizontalpodautoscaler_spec_max_replicas{namespace="photo-gallery"}
+                for: 10m
+                labels: { severity: warning }
+                annotations:
+                  summary: "HPA {{ $labels.horizontalpodautoscaler }} pinned at max replicas"
+              - alert: MySQLReplicationLag
+                expr: mysql_slave_status_seconds_behind_master > 300
+                for: 2m
+                labels: { severity: critical }
+                annotations:
+                  summary: "MySQL replica {{ $value }} s behind the primary (RPO 1 h)"
+              - alert: MySQLReplicationStopped
+                expr: mysql_slave_status_slave_io_running == 0 or mysql_slave_status_slave_sql_running == 0
+                for: 1m
+                labels: { severity: critical }
+                annotations:
+                  summary: "MySQL replication thread stopped on {{ $labels.instance }}"
+              - alert: MySQLDown
+                expr: mysql_up == 0
+                for: 1m
+                labels: { severity: critical }
+                annotations:
+                  summary: "MySQL {{ $labels.role }} is down"

@@ -1,0 +1,226 @@
+#!/bin/bash
+# Self-hosted MySQL 8.0 node, role = ${role} (Ubuntu 24.04).
+# - data on a separate encrypted EBS volume mounted at /var/lib/mysql
+# - GTID async replication primary -> replica (ADR-0003)
+# - validate_password: length >= ${password_min_length}, symbol required = ${require_symbol}
+# - roles admin / app_rw / app_ro (+ repl, backup, exporter)
+# - hourly mysqldump to S3 + 1-minute lag/disk metrics to CloudWatch
+# Passwords are fetched from SSM Parameter Store at boot; none is in this file.
+set -euo pipefail
+exec > >(tee -a /var/log/bootstrap.log) 2>&1
+echo "=== mysql ${role} bootstrap $(date -Is)"
+
+PREFIX="${prefix}"
+ROLE="${role}"
+PRIMARY_IP="${primary_ip}"
+BUCKET="${bucket}"
+export AWS_DEFAULT_REGION="${region}"
+export DEBIAN_FRONTEND=noninteractive
+
+apt-get update -y
+apt-get install -y unattended-upgrades xfsprogs curl python3
+dpkg-reconfigure -f noninteractive unattended-upgrades
+systemctl disable --now ssh.socket ssh.service || true
+snap install aws-cli --classic
+ln -sf /snap/bin/aws /usr/local/bin/aws
+
+param() { aws ssm get-parameter --with-decryption --name "/$PREFIX/$1" --query Parameter.Value --output text; }
+
+# ---------- data volume (separate from the OS disk) ----------
+DEV="/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_${replace(volume_id, "-", "")}"
+for i in $(seq 1 90); do [ -e "$DEV" ] && break; echo "waiting for data volume"; sleep 5; done
+[ -e "$DEV" ] || { echo "data volume never attached"; exit 1; }
+if ! blkid "$DEV" >/dev/null 2>&1; then
+  mkfs.xfs -L mysqldata "$DEV"          # xfs: no lost+found, so mysqld --initialize accepts the dir
+fi
+mkdir -p /var/lib/mysql
+grep -q mysqldata /etc/fstab || echo "LABEL=mysqldata /var/lib/mysql xfs defaults,noatime,nofail 0 2" >> /etc/fstab
+mount -a
+getent passwd mysql >/dev/null || useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /bin/false mysql
+chown mysql:mysql /var/lib/mysql && chmod 0750 /var/lib/mysql
+
+# ---------- server config (before the package initialises the datadir) ----------
+mkdir -p /etc/mysql/mysql.conf.d
+cat > /etc/mysql/mysql.conf.d/zz-platform.cnf <<'EOF'
+[mysqld]
+bind-address               = 0.0.0.0
+server_id                  = ${server_id}
+log_bin                    = mysql-bin
+binlog_format              = ROW
+gtid_mode                  = ON
+enforce_gtid_consistency   = ON
+log_replica_updates        = ON
+binlog_expire_logs_seconds = ${backup_retention_days * 86400}
+relay_log                  = relay-bin
+innodb_buffer_pool_size    = 256M
+max_connections            = 150
+slow_query_log             = ON
+slow_query_log_file        = /var/log/mysql/mysql-slow.log
+long_query_time            = 1
+skip_name_resolve          = ON
+local_infile               = OFF
+EOF
+
+apt-get install -y mysql-server
+systemctl enable --now mysql
+until mysqladmin ping --silent; do sleep 2; done
+
+# ---------- password policy (installed per node, not replicated) ----------
+mysql -NBe "SELECT 1 FROM mysql.component WHERE component_urn='file://component_validate_password'" | grep -q 1 || \
+  mysql -e "SET sql_log_bin=0; INSTALL COMPONENT 'file://component_validate_password';"
+mysql -e "SET PERSIST validate_password.length = ${password_min_length};
+          SET PERSIST validate_password.policy = 'MEDIUM';
+          SET PERSIST validate_password.mixed_case_count = 1;
+          SET PERSIST validate_password.number_count = 1;
+          SET PERSIST validate_password.special_char_count = ${require_symbol ? 1 : 0};
+          SET PERSIST validate_password.check_user_name = ON;"
+
+umask 077
+SQL=$(mktemp)
+trap 'shred -u "$SQL" 2>/dev/null || rm -f "$SQL"' EXIT
+
+if [ "$ROLE" = "primary" ]; then
+  # ---------- users and roles (idempotent; ALTER also applies rotated passwords) ----------
+  cat > "$SQL" <<EOF
+SET PERSIST super_read_only = OFF; SET PERSIST read_only = OFF;
+CREATE DATABASE IF NOT EXISTS gallery;
+CREATE USER IF NOT EXISTS 'admin'@'localhost'      IDENTIFIED BY '$(param db/admin)';
+ALTER  USER               'admin'@'localhost'      IDENTIFIED BY '$(param db/admin)';
+GRANT ALL PRIVILEGES ON gallery.* TO 'admin'@'localhost' WITH GRANT OPTION;
+
+CREATE USER IF NOT EXISTS 'app_rw'@'${app_cidr}' IDENTIFIED BY '$(param db/app_rw)' WITH MAX_USER_CONNECTIONS 60;
+ALTER  USER               'app_rw'@'${app_cidr}' IDENTIFIED BY '$(param db/app_rw)' RETAIN CURRENT PASSWORD;
+-- DML + the DDL the app runs once at startup (create_all); no DROP, no GRANT
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES ON gallery.* TO 'app_rw'@'${app_cidr}';
+
+CREATE USER IF NOT EXISTS 'app_ro'@'${app_cidr}' IDENTIFIED BY '$(param db/app_ro)' WITH MAX_USER_CONNECTIONS 10;
+ALTER  USER               'app_ro'@'${app_cidr}' IDENTIFIED BY '$(param db/app_ro)';
+GRANT SELECT ON gallery.* TO 'app_ro'@'${app_cidr}';
+
+CREATE USER IF NOT EXISTS 'repl'@'${db_cidr}' IDENTIFIED BY '$(param db/repl)' REQUIRE SSL;
+ALTER  USER               'repl'@'${db_cidr}' IDENTIFIED BY '$(param db/repl)';
+GRANT REPLICATION SLAVE ON *.* TO 'repl'@'${db_cidr}';
+
+CREATE USER IF NOT EXISTS 'backup'@'localhost' IDENTIFIED BY '$(param db/backup)';
+ALTER  USER               'backup'@'localhost' IDENTIFIED BY '$(param db/backup)';
+GRANT SELECT, SHOW VIEW, TRIGGER, EVENT, LOCK TABLES, PROCESS ON *.* TO 'backup'@'localhost';
+
+CREATE USER IF NOT EXISTS 'exporter'@'localhost' IDENTIFIED BY '$(param db/exporter)' WITH MAX_USER_CONNECTIONS 3;
+ALTER  USER               'exporter'@'localhost' IDENTIFIED BY '$(param db/exporter)';
+GRANT PROCESS, REPLICATION CLIENT, SELECT ON *.* TO 'exporter'@'localhost';
+EOF
+  mysql < "$SQL"
+else
+  # ---------- replica: wait for the primary, then GTID auto-position ----------
+  REPL_PW=$(param db/repl)
+  until MYSQL_PWD="$REPL_PW" mysql -h "$PRIMARY_IP" -u repl --ssl-mode=REQUIRED -e 'SELECT 1' >/dev/null 2>&1; do
+    echo "waiting for primary $PRIMARY_IP"; sleep 15
+  done
+  if [ -z "$(mysql -NBe 'SHOW REPLICA STATUS')" ]; then
+    cat > "$SQL" <<EOF
+RESET MASTER;
+CHANGE REPLICATION SOURCE TO SOURCE_HOST='$PRIMARY_IP', SOURCE_PORT=3306,
+  SOURCE_USER='repl', SOURCE_PASSWORD='$REPL_PW',
+  SOURCE_AUTO_POSITION=1, SOURCE_SSL=1, GET_SOURCE_PUBLIC_KEY=1, SOURCE_CONNECT_RETRY=10;
+START REPLICA;
+EOF
+    mysql < "$SQL"
+  fi
+  unset REPL_PW
+  mysql -e "SET PERSIST read_only = ON; SET PERSIST super_read_only = ON;"
+  until mysql -NBe "SELECT 1 FROM mysql.user WHERE user='backup'" | grep -q 1; do sleep 5; done  # users arrive via replication
+fi
+
+# ---------- client credential files (root-only / exporter-only, 0400) ----------
+printf '[client]\nuser=backup\npassword=%s\n' "$(param db/backup)" > /etc/mysql/backup.cnf
+chmod 0400 /etc/mysql/backup.cnf
+
+# ---------- exporters for Prometheus (node 9100, mysqld 9104) ----------
+apt-get install -y prometheus-node-exporter prometheus-mysqld-exporter
+printf '[client]\nuser=exporter\npassword=%s\nhost=127.0.0.1\n' "$(param db/exporter)" > /etc/mysql/exporter.cnf
+chown prometheus:prometheus /etc/mysql/exporter.cnf && chmod 0400 /etc/mysql/exporter.cnf
+echo 'ARGS="--config.my-cnf=/etc/mysql/exporter.cnf --collect.slave_status --collect.info_schema.processlist"' > /etc/default/prometheus-mysqld-exporter
+systemctl restart prometheus-mysqld-exporter prometheus-node-exporter
+
+# ---------- hourly logical backup -> S3 (RPO 1 h; lifecycle deletes after ${backup_retention_days} d) ----------
+cat > /usr/local/sbin/mysql-backup.sh <<EOS
+#!/bin/bash
+set -euo pipefail
+export AWS_DEFAULT_REGION=${region}
+NOW=\$(mysql -NBe 'SELECT IF(@@super_read_only,"replica","primary")')
+KEY="backups/mysql/\$(date -u +%Y/%m/%d/%H%M)-\$NOW-\$(hostname).sql.gz"
+T0=\$(date +%s)
+mysqldump --defaults-extra-file=/etc/mysql/backup.cnf --single-transaction --quick \\
+  --routines --events --triggers --set-gtid-purged=OFF gallery | gzip -6 | \\
+  aws s3 cp - "s3://$BUCKET/\$KEY" --sse AES256
+echo "backup s3://$BUCKET/\$KEY in \$((\$(date +%s)-T0)) s"
+EOS
+
+# ---------- 1-minute metrics: replica lag + data disk usage ----------
+cat > /usr/local/sbin/mysql-metrics.sh <<EOS
+#!/bin/bash
+set -uo pipefail
+export AWS_DEFAULT_REGION=${region}
+DISK=\$(df --output=pcent /var/lib/mysql | tail -1 | tr -dc 0-9)
+DATA="MetricName=DataDiskUsedPercent,Value=\$DISK,Unit=Percent,Dimensions=[{Name=Host,Value=$ROLE}]"
+if [ "\$(mysql -NBe 'SELECT @@super_read_only')" = "1" ]; then
+  LAG=\$(mysql -e 'SHOW REPLICA STATUS\G' | awk '/Seconds_Behind_Source:/{print \$2}')
+  [[ "\$LAG" =~ ^[0-9]+$ ]] || LAG=99999   # NULL = replication stopped
+  DATA="\$DATA MetricName=ReplicaLagSeconds,Value=\$LAG,Unit=Seconds,Dimensions=[{Name=Host,Value=replica}]"
+fi
+aws cloudwatch put-metric-data --namespace "$PREFIX/MySQL" --metric-data \$DATA
+EOS
+chmod 0700 /usr/local/sbin/mysql-*.sh
+
+cat > /etc/systemd/system/mysql-backup.service <<'EOF'
+[Unit]
+Description=Logical MySQL backup to S3
+After=mysql.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/mysql-backup.sh
+EOF
+cat > /etc/systemd/system/mysql-backup.timer <<'EOF'
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=120
+Persistent=true
+[Install]
+WantedBy=timers.target
+EOF
+cat > /etc/systemd/system/mysql-metrics.service <<'EOF'
+[Unit]
+Description=Publish MySQL lag/disk metrics
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/mysql-metrics.sh
+EOF
+cat > /etc/systemd/system/mysql-metrics.timer <<'EOF'
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+[Install]
+WantedBy=timers.target
+EOF
+systemctl daemon-reload
+systemctl enable --now mysql-backup.timer mysql-metrics.timer
+
+# ---------- ship MySQL logs to CloudWatch Logs ----------
+curl -sSfo /tmp/cwagent.deb https://amazoncloudwatch-agent.s3.amazonaws.com/ubuntu/amd64/latest/amazon-cloudwatch-agent.deb
+dpkg -i /tmp/cwagent.deb
+usermod -aG adm cwagent
+cat > /opt/aws/amazon-cloudwatch-agent/etc/cw.json <<'EOF'
+{
+  "agent": { "run_as_user": "cwagent" },
+  "logs": { "logs_collected": { "files": { "collect_list": [
+    { "file_path": "/var/log/mysql/error.log",      "log_group_name": "${log_group}", "log_stream_name": "${role}-error" },
+    { "file_path": "/var/log/mysql/mysql-slow.log", "log_group_name": "${log_group}", "log_stream_name": "${role}-slow" },
+    { "file_path": "/var/log/bootstrap.log",        "log_group_name": "${log_group}", "log_stream_name": "${role}-bootstrap" }
+  ] } } }
+}
+EOF
+chmod 0644 /var/log/bootstrap.log
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s \
+  -c file:/opt/aws/amazon-cloudwatch-agent/etc/cw.json
+
+echo "=== mysql ${role} ready $(date -Is)"

@@ -1,0 +1,27 @@
+# k3s ships Traefik; expose it as NodePort 30080 so the ALB target group can reach it.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    deployment:
+      replicas: 2
+    service:
+      type: NodePort
+    ports:
+      web:
+        nodePort: 30080
+        forwardedHeaders:
+          trustedIPs: ["${vpc_cidr}"]   # keep the client IP / X-Forwarded-* set by the ALB
+      websecure:
+        expose:
+          default: false                # TLS terminates on the ALB (ADR-0004)
+    topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: traefik
