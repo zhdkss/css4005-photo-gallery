@@ -36,15 +36,15 @@ locals {
     alb_https = { sg = aws_security_group.alb.id, port = 443, proto = "tcp", cidr = "0.0.0.0/0", desc = "HTTPS from the internet" }
     alb_http  = { sg = aws_security_group.alb.id, port = 80, proto = "tcp", cidr = "0.0.0.0/0", desc = "HTTP from the internet (redirected to 443)" }
 
-    node_from_alb   = { sg = aws_security_group.node.id, port = 30080, proto = "tcp", src = aws_security_group.alb.id, desc = "ALB -> Traefik NodePort" }
-    node_api        = { sg = aws_security_group.node.id, port = 6443, proto = "tcp", src = aws_security_group.node.id, desc = "k3s API (agents -> server)" }
+    node_from_alb   = { sg = aws_security_group.node.id, port = 30080, proto = "tcp", src = aws_security_group.alb.id, desc = "ALB to Traefik NodePort" }
+    node_api        = { sg = aws_security_group.node.id, port = 6443, proto = "tcp", src = aws_security_group.node.id, desc = "k3s API (agents to server)" }
     node_kubelet    = { sg = aws_security_group.node.id, port = 10250, proto = "tcp", src = aws_security_group.node.id, desc = "kubelet / metrics-server" }
     node_flannel    = { sg = aws_security_group.node.id, port = 8472, proto = "udp", src = aws_security_group.node.id, desc = "flannel VXLAN pod network" }
     node_nodeexp    = { sg = aws_security_group.node.id, port = 9100, proto = "tcp", src = aws_security_group.node.id, desc = "node-exporter scraped by Prometheus" }
     node_nodeport_i = { sg = aws_security_group.node.id, port = 30080, proto = "tcp", src = aws_security_group.node.id, desc = "NodePort between nodes (kube-proxy)" }
 
     db_from_app  = { sg = aws_security_group.db.id, port = 3306, proto = "tcp", src = aws_security_group.node.id, desc = "MySQL from app pods (SNAT to node IP)" }
-    db_repl      = { sg = aws_security_group.db.id, port = 3306, proto = "tcp", src = aws_security_group.db.id, desc = "replication replica -> primary" }
+    db_repl      = { sg = aws_security_group.db.id, port = 3306, proto = "tcp", src = aws_security_group.db.id, desc = "replication replica to primary" }
     db_nodeexp   = { sg = aws_security_group.db.id, port = 9100, proto = "tcp", src = aws_security_group.node.id, desc = "node-exporter for Prometheus" }
     db_mysqldexp = { sg = aws_security_group.db.id, port = 9104, proto = "tcp", src = aws_security_group.node.id, desc = "mysqld-exporter for Prometheus" }
 
@@ -69,7 +69,7 @@ resource "aws_vpc_security_group_ingress_rule" "this" {
 # instance / S3 endpoint) for packages, SSM, ECR, CloudWatch.
 resource "aws_vpc_security_group_egress_rule" "alb_to_nodes" {
   security_group_id            = aws_security_group.alb.id
-  description                  = "ALB -> Traefik NodePort"
+  description                  = "ALB to Traefik NodePort"
   ip_protocol                  = "tcp"
   from_port                    = 30080
   to_port                      = 30080

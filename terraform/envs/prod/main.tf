@@ -22,6 +22,7 @@ module "storage" {
   source                = "../../modules/storage"
   prefix                = var.prefix
   backup_retention_days = var.backup_retention_days
+  create_buckets        = !var.use_lab_role # Learner Lab: buckets come from scripts/lab-buckets.sh
 }
 
 module "registry" {
@@ -65,6 +66,7 @@ module "security" {
 module "database" {
   source     = "../../modules/database"
   depends_on = [module.network, module.secrets]
+  providers  = { aws = aws, aws.untagged = aws.untagged }
 
   prefix           = var.prefix
   region           = var.region

@@ -5,20 +5,40 @@
 variable "prefix" { type = string }
 variable "backup_retention_days" { type = number }
 
+variable "create_buckets" {
+  description = "false = the two buckets already exist (AWS Academy Learner Lab: an SCP denies s3:GetBucketObjectLockConfiguration, which the aws_s3_bucket resource always reads). Create them first with scripts/lab-buckets.sh."
+  type        = bool
+  default     = true
+}
+
 data "aws_elb_service_account" "this" {}
 
 resource "aws_s3_bucket" "photos" {
+  count         = var.create_buckets ? 1 : 0
   bucket        = "${var.prefix}-photos"
   force_destroy = true # lab project: `terraform destroy` must leave nothing behind
 }
 
 resource "aws_s3_bucket" "logs" {
+  count         = var.create_buckets ? 1 : 0
   bucket        = "${var.prefix}-logs"
   force_destroy = true
 }
 
+data "aws_s3_bucket" "photos" {
+  count  = var.create_buckets ? 0 : 1
+  bucket = "${var.prefix}-photos"
+}
+
+data "aws_s3_bucket" "logs" {
+  count  = var.create_buckets ? 0 : 1
+  bucket = "${var.prefix}-logs"
+}
+
 locals {
-  buckets = { photos = aws_s3_bucket.photos, logs = aws_s3_bucket.logs }
+  photos  = var.create_buckets ? { id = aws_s3_bucket.photos[0].id, arn = aws_s3_bucket.photos[0].arn } : { id = data.aws_s3_bucket.photos[0].id, arn = data.aws_s3_bucket.photos[0].arn }
+  logs    = var.create_buckets ? { id = aws_s3_bucket.logs[0].id, arn = aws_s3_bucket.logs[0].arn } : { id = data.aws_s3_bucket.logs[0].id, arn = data.aws_s3_bucket.logs[0].arn }
+  buckets = { photos = local.photos, logs = local.logs }
 }
 
 resource "aws_s3_bucket_public_access_block" "this" {
@@ -53,7 +73,7 @@ resource "aws_s3_bucket_versioning" "this" {
 }
 
 resource "aws_s3_bucket_lifecycle_configuration" "photos" {
-  bucket     = aws_s3_bucket.photos.id
+  bucket     = local.photos.id
   depends_on = [aws_s3_bucket_versioning.this]
 
   rule {
@@ -96,7 +116,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "photos" {
 }
 
 resource "aws_s3_bucket_lifecycle_configuration" "logs" {
-  bucket     = aws_s3_bucket.logs.id
+  bucket     = local.logs.id
   depends_on = [aws_s3_bucket_versioning.this]
   rule {
     id     = "expire-access-logs"
@@ -116,7 +136,7 @@ data "aws_iam_policy_document" "photos" {
       type        = "*"
       identifiers = ["*"]
     }
-    resources = [aws_s3_bucket.photos.arn, "${aws_s3_bucket.photos.arn}/*"]
+    resources = [local.photos.arn, "${local.photos.arn}/*"]
     condition {
       test     = "Bool"
       variable = "aws:SecureTransport"
@@ -126,11 +146,11 @@ data "aws_iam_policy_document" "photos" {
 }
 
 data "aws_iam_policy_document" "logs" {
-  source_policy_documents = [replace(data.aws_iam_policy_document.photos.json, aws_s3_bucket.photos.arn, aws_s3_bucket.logs.arn)]
+  source_policy_documents = [replace(data.aws_iam_policy_document.photos.json, local.photos.arn, local.logs.arn)]
   statement {
     sid       = "AlbAccessLogs"
     actions   = ["s3:PutObject"]
-    resources = ["${aws_s3_bucket.logs.arn}/alb/*"]
+    resources = ["${local.logs.arn}/alb/*"]
     principals {
       type        = "AWS"
       identifiers = [data.aws_elb_service_account.this.arn]
@@ -139,17 +159,17 @@ data "aws_iam_policy_document" "logs" {
 }
 
 resource "aws_s3_bucket_policy" "photos" {
-  bucket     = aws_s3_bucket.photos.id
+  bucket     = local.photos.id
   policy     = data.aws_iam_policy_document.photos.json
   depends_on = [aws_s3_bucket_public_access_block.this]
 }
 
 resource "aws_s3_bucket_policy" "logs" {
-  bucket     = aws_s3_bucket.logs.id
+  bucket     = local.logs.id
   policy     = data.aws_iam_policy_document.logs.json
   depends_on = [aws_s3_bucket_public_access_block.this]
 }
 
-output "bucket" { value = aws_s3_bucket.photos.id }
-output "bucket_arn" { value = aws_s3_bucket.photos.arn }
-output "logs_bucket" { value = aws_s3_bucket.logs.id }
+output "bucket" { value = local.photos.id }
+output "bucket_arn" { value = local.photos.arn }
+output "logs_bucket" { value = local.logs.id }

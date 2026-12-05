@@ -56,7 +56,6 @@ resource "aws_launch_template" "server" {
   user_data     = base64encode(templatefile("${path.module}/../../../scripts/userdata/k3s-server.sh.tftpl", local.common_tpl))
 
   iam_instance_profile { name = var.instance_profile }
-  vpc_security_group_ids = [var.sg_node]
 
   metadata_options {
     http_tokens                 = "required"
@@ -121,8 +120,9 @@ resource "aws_launch_template" "agent" {
 
 # ---------- k3s server ----------
 resource "aws_instance" "server" {
-  subnet_id  = var.app_subnet_ids[0]
-  private_ip = var.server_ip
+  subnet_id              = var.app_subnet_ids[0]
+  private_ip             = var.server_ip
+  vpc_security_group_ids = [var.sg_node] # on the instance, not the launch template: RunInstances rejects LT SGs + a fixed private IP
   launch_template {
     id      = aws_launch_template.server.id
     version = aws_launch_template.server.latest_version

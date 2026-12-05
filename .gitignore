@@ -28,3 +28,7 @@ evidence/*.tmp
 gitleaks.json
 trivy-*.txt
 manifests.yaml
+
+# Terraform plan files contain generated secrets
+*.tfplan
+tfplan

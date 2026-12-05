@@ -48,7 +48,6 @@ resource "aws_launch_template" "mysql" {
   }))
 
   iam_instance_profile { name = var.instance_profile }
-  vpc_security_group_ids = [var.sg_db]
 
   metadata_options {
     http_tokens                 = "required"
@@ -75,9 +74,10 @@ resource "aws_launch_template" "mysql" {
 }
 
 resource "aws_instance" "mysql" {
-  for_each   = local.mysql
-  subnet_id  = var.db_subnet_ids[each.value.az]
-  private_ip = each.value.ip
+  for_each               = local.mysql
+  subnet_id              = var.db_subnet_ids[each.value.az]
+  private_ip             = each.value.ip
+  vpc_security_group_ids = [var.sg_db] # on the instance: RunInstances rejects LT SGs + a fixed private IP
   launch_template {
     id      = aws_launch_template.mysql[each.key].id
     version = aws_launch_template.mysql[each.key].latest_version
@@ -106,7 +106,6 @@ resource "aws_launch_template" "clickhouse" {
   }))
 
   iam_instance_profile { name = var.instance_profile }
-  vpc_security_group_ids = [var.sg_clickhouse]
 
   metadata_options {
     http_tokens                 = "required"
@@ -133,9 +132,10 @@ resource "aws_launch_template" "clickhouse" {
 }
 
 resource "aws_instance" "clickhouse" {
-  count      = var.clickhouse_enabled ? 1 : 0
-  subnet_id  = var.db_subnet_ids[0]
-  private_ip = var.clickhouse_ip
+  count                  = var.clickhouse_enabled ? 1 : 0
+  subnet_id              = var.db_subnet_ids[0]
+  private_ip             = var.clickhouse_ip
+  vpc_security_group_ids = [var.sg_clickhouse]
   launch_template {
     id      = aws_launch_template.clickhouse[0].id
     version = aws_launch_template.clickhouse[0].latest_version
@@ -145,7 +145,10 @@ resource "aws_instance" "clickhouse" {
 
 # ---------- hourly snapshots, kept backup_retention_days ----------
 resource "aws_dlm_lifecycle_policy" "mysql" {
-  description        = "${var.prefix} MySQL data volumes: hourly, keep ${var.backup_retention_days}d"
+  # Untagged provider: the policy object itself carries no tags (Learner Lab's
+  # voclabs role may not call dlm:TagResource). Snapshots are still tagged below.
+  provider           = aws.untagged
+  description        = "${var.prefix} MySQL data hourly keep ${var.backup_retention_days} days"
   execution_role_arn = var.dlm_role_arn
   state              = "ENABLED"
 

@@ -29,3 +29,10 @@ provider "aws" {
     }
   }
 }
+
+# Same account and region, no default tags: for the DLM policy only
+# (AWS Academy Learner Lab denies dlm:TagResource).
+provider "aws" {
+  alias  = "untagged"
+  region = var.region
+}
