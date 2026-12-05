@@ -4,6 +4,14 @@
 set -euo pipefail
 exec > >(tee /var/log/nat-bootstrap.log) 2>&1
 
+# t4g.nano has 512 MiB RAM: dnf's repo metadata alone gets it OOM-killed, so
+# add 1 GiB of swap first (kept for later security updates too).
+if [ ! -f /swapfile ]; then
+  dd if=/dev/zero of=/swapfile bs=1M count=1024 status=none
+  chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+  echo '/swapfile none swap defaults 0 0' >> /etc/fstab
+fi
+
 dnf install -y iptables-services dnf-automatic
 # automatic security updates
 sed -i 's/^upgrade_type.*/upgrade_type = security/; s/^apply_updates.*/apply_updates = yes/' /etc/dnf/automatic.conf

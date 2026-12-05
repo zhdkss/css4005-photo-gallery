@@ -7,8 +7,26 @@ Failures are logged and never break the main request.
 
 import logging
 from datetime import UTC, datetime
+from urllib.parse import unquote, urlsplit
 
 log = logging.getLogger("campus.analytics")
+
+
+def parse_dsn(url: str) -> dict:
+    """Split a clickhouse://user:pass@host:port/db URL into client arguments.
+
+    The password is percent-encoded in the URL (it may contain symbols such as
+    '@' or '#'), and clickhouse_connect's own dsn= parsing does not decode it.
+    """
+    parts = urlsplit(url)
+    return {
+        "host": parts.hostname,
+        "port": parts.port or 8123,
+        "username": unquote(parts.username or "default"),
+        "password": unquote(parts.password or ""),
+        "database": parts.path.lstrip("/") or "default",
+    }
+
 
 DDL = """
 CREATE TABLE IF NOT EXISTS events (
@@ -29,7 +47,7 @@ class Analytics:
         try:
             import clickhouse_connect
 
-            self.client = clickhouse_connect.get_client(dsn=url)
+            self.client = clickhouse_connect.get_client(**parse_dsn(url))
             self.client.command(DDL)
             log.info("clickhouse analytics enabled")
         except Exception as exc:  # analytics must never take the app down

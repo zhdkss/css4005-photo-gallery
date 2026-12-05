@@ -111,3 +111,19 @@ def test_secrets_from_files(tmp_path, monkeypatch):
     assert s.secret_key == GOOD_KEY
     assert s.db_url == "postgresql+psycopg://app_rw:p%40ss%2Fword@db:5432/campus"
     assert s.db_engine == "postgresql"
+
+
+def test_clickhouse_dsn_password_is_percent_decoded():
+    from app.analytics import parse_dsn
+
+    sample = "p@ss#" + "word/1"  # test value, not a credential
+    from urllib.parse import quote
+
+    args = parse_dsn("clickhouse://analytics:" + quote(sample, safe="") + "@ch.local:8123/gallery")
+    assert args == {
+        "host": "ch.local",
+        "port": 8123,
+        "username": "analytics",
+        "password": sample,
+        "database": "gallery",
+    }
