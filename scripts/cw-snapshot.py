@@ -9,6 +9,7 @@ the console would draw for the same widget, without opening the console:
 Needs only the AWS CLI with credentials; no boto3. Log-insights widgets
 cannot be rendered by this API and are skipped.
 """
+
 import argparse
 import base64
 import json
@@ -21,15 +22,19 @@ PREFIX = os.environ.get("PREFIX", "ci-dias-abris-5261")
 
 
 def aws(*args):
-    out = subprocess.run(["aws", *args, "--output", "json"], check=True,
-                         capture_output=True, text=True).stdout
+    # fixed executable and arguments built in this file, no shell
+    out = subprocess.run(  # noqa: S603
+        ["aws", *args, "--output", "json"],  # noqa: S607
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
     return json.loads(out) if out.strip() else {}
 
 
 def render(widget, path):
     try:
-        data = aws("cloudwatch", "get-metric-widget-image",
-                   "--metric-widget", json.dumps(widget))
+        data = aws("cloudwatch", "get-metric-widget-image", "--metric-widget", json.dumps(widget))
     except subprocess.CalledProcessError as e:
         print("skipped", path, "-", (e.stderr or "").strip().splitlines()[-1:])
         return
@@ -50,8 +55,7 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     start = f"-PT{int(a.hours * 60)}M"
 
-    body = json.loads(aws("cloudwatch", "get-dashboard", "--dashboard-name",
-                          f"{PREFIX}-platform")["DashboardBody"])
+    body = json.loads(aws("cloudwatch", "get-dashboard", "--dashboard-name", f"{PREFIX}-platform")["DashboardBody"])
     for w in body["widgets"]:
         if w.get("type") != "metric":
             continue
@@ -77,12 +81,24 @@ def main():
                 else:
                     m = q["MetricStat"]["Metric"]
                     dims = [x for d in m.get("Dimensions", []) for x in (d["Name"], d["Value"])]
-                    metrics.append([m["Namespace"], m["MetricName"], *dims,
-                                    {"stat": q["MetricStat"]["Stat"], "period": q["MetricStat"]["Period"], **opts}])
-        w = {"title": f"{al['AlarmName']}  [{al['StateValue']}]  {al['ComparisonOperator']} {al['Threshold']:g}",
-             "metrics": metrics, "view": "timeSeries",
-             "annotations": {"horizontal": [{"value": al["Threshold"], "label": "alarm threshold", "color": "#d62728"}]},
-             "start": start, "end": "P0D", "width": 900, "height": 300}
+                    metrics.append(
+                        [
+                            m["Namespace"],
+                            m["MetricName"],
+                            *dims,
+                            {"stat": q["MetricStat"]["Stat"], "period": q["MetricStat"]["Period"], **opts},
+                        ]
+                    )
+        w = {
+            "title": f"{al['AlarmName']}  [{al['StateValue']}]  {al['ComparisonOperator']} {al['Threshold']:g}",
+            "metrics": metrics,
+            "view": "timeSeries",
+            "annotations": {"horizontal": [{"value": al["Threshold"], "label": "alarm threshold", "color": "#d62728"}]},
+            "start": start,
+            "end": "P0D",
+            "width": 900,
+            "height": 300,
+        }
         render(w, os.path.join(a.out, f"cw-alarm-{slug(al['AlarmName'].removeprefix(PREFIX))}.png"))
 
 
