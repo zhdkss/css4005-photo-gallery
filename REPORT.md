@@ -12,7 +12,7 @@
 
 | | |
 |---|---|
-| Student | **TODO: Full name, student ID** |
+| Student | Dias Abris, S23067703 |
 | Course / stream | CSS4005-ENG-**TODO (1 / 2)** |
 | Track | AWS Academy **Learner Lab** (`use_lab_role = true`: VMs use `LabInstanceProfile`; the least-privilege policies I would attach instead are in §8) |
 | Region / zones | `us-east-1`, zones `us-east-1a`, `us-east-1b` |

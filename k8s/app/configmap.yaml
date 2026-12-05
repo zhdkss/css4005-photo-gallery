@@ -7,7 +7,7 @@ metadata:
   name: photo-gallery-config
 data:
   APP_NAME: "Photo Gallery"
-  APP_OWNER: "CHANGE-ME Full Name (student ID)"   # shown on / and /info: put your name + ID
+  APP_OWNER: "Dias Abris (S23067703)"   # shown on / and /info
   # ${DB_PASSWORD} is substituted (URL-encoded) by the app from DB_PASSWORD_FILE.
   # "mysql" is a selector-less Service whose EndpointSlice points at the primary;
   # the failover script re-points it at the promoted replica.
