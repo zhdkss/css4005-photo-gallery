@@ -17,6 +17,10 @@ BUCKET="${bucket}"
 export AWS_DEFAULT_REGION="${region}"
 export DEBIAN_FRONTEND=noninteractive
 
+# Private subnet: wait until the NAT instance forwards traffic. Without this a VM
+# that boots first gets an empty package index (apt-get update only warns) and
+# the later apt-get install of universe packages fails.
+for i in $(seq 1 120); do curl -s -m 5 -o /dev/null http://${region}.ec2.archive.ubuntu.com/ubuntu/dists/noble/InRelease && break; sleep 5; done
 apt-get update -y
 apt-get install -y unattended-upgrades xfsprogs curl python3
 dpkg-reconfigure -f noninteractive unattended-upgrades
@@ -139,7 +143,10 @@ chmod 0400 /etc/mysql/backup.cnf
 
 # ---------- exporters for Prometheus (node 9100, mysqld 9104) ----------
 apt-get install -y prometheus-node-exporter prometheus-mysqld-exporter
-printf '[client]\nuser=exporter\npassword="%s"\nsocket=/var/run/mysqld/mysqld.sock\n' "$(param db/exporter)" > /etc/mysql/exporter.cnf
+# mysqld_exporter parses this file with go-ini, which cuts an inline '#' comment
+# BEFORE it strips double quotes; only a backtick-quoted value is kept verbatim.
+# Backtick is not in the generated password symbol set.
+printf '[client]\nuser=exporter\npassword=`%s`\nsocket=/var/run/mysqld/mysqld.sock\n' "$(param db/exporter)" > /etc/mysql/exporter.cnf
 chown prometheus:prometheus /etc/mysql/exporter.cnf && chmod 0400 /etc/mysql/exporter.cnf
 echo 'ARGS="--config.my-cnf=/etc/mysql/exporter.cnf --collect.slave_status --collect.info_schema.processlist"' > /etc/default/prometheus-mysqld-exporter
 systemctl restart prometheus-mysqld-exporter prometheus-node-exporter

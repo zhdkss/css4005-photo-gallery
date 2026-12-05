@@ -1,0 +1,9 @@
+Presigned URL expiry test (2026-12-05T18:31:00Z), PRESIGN_EXPIRY_SECONDS=300
+created item id=1
+upload: HTTP 200
+GET /api/items/1/attachment -> 307 to presigned URL:
+https://ci-dias-abris-5261-photos.s3.amazonaws.com/items/1/3cf0e0df1bc84437b9213af8b7d69382?response-content-disposition=inline%3B%20filename%3D%22pixel.png%22&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<redacted>&X-Amz-Date=20261205T183103Z&X-Amz-Expires=300&X-Amz-SignedHeaders=host&X-Amz-Security-Token=<redacted>&X-Amz-Signature=<redacted>
+t=0s   GET presigned URL: HTTP 200
+t=310s GET same URL   : HTTP 403
+<Code>AccessDenied</Code><Message>Request has expired</Message>
+bucket object without signature: HTTP 403

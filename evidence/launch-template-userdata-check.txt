@@ -1,0 +1,31 @@
+Launch-template user-data check (6 templates, 10 SSM SecureString values compared)
+
+ci-dias-abris-5261-lt-clickhouse: 3538 bytes of user-data
+  secret values found in user-data: 0 
+  SSM parameter paths referenced  : /ci-dias-abris-5261/db/clickhouse
+  'ssm get-parameter' calls       : 1
+
+ci-dias-abris-5261-lt-k3s-agent: 1529 bytes of user-data
+  secret values found in user-data: 0 
+  SSM parameter paths referenced  : (built from variables)
+  'ssm get-parameter' calls       : 1
+
+ci-dias-abris-5261-lt-k3s-server: 7051 bytes of user-data
+  secret values found in user-data: 0 
+  SSM parameter paths referenced  : (built from variables)
+  'ssm get-parameter' calls       : 2
+
+ci-dias-abris-5261-lt-mysql-primary: 12168 bytes of user-data
+  secret values found in user-data: 0 
+  SSM parameter paths referenced  : /ci-dias-abris-5261/db/mysql
+  'ssm get-parameter' calls       : 1
+
+ci-dias-abris-5261-lt-mysql-replica: 12168 bytes of user-data
+  secret values found in user-data: 0 
+  SSM parameter paths referenced  : /ci-dias-abris-5261/db/mysql
+  'ssm get-parameter' calls       : 1
+
+ci-dias-abris-5261-lt-nat: 1401 bytes of user-data
+  secret values found in user-data: 0 
+  SSM parameter paths referenced  : (built from variables)
+  'ssm get-parameter' calls       : 0

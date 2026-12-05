@@ -27,8 +27,12 @@ def aws(*args):
 
 
 def render(widget, path):
-    data = aws("cloudwatch", "get-metric-widget-image",
-               "--metric-widget", json.dumps(widget))
+    try:
+        data = aws("cloudwatch", "get-metric-widget-image",
+                   "--metric-widget", json.dumps(widget))
+    except subprocess.CalledProcessError as e:
+        print("skipped", path, "-", (e.stderr or "").strip().splitlines()[-1:])
+        return
     with open(path, "wb") as f:
         f.write(base64.b64decode(data["MetricWidgetImage"]))
     print("wrote", path)
@@ -58,8 +62,26 @@ def main():
 
     alarms = aws("cloudwatch", "describe-alarms", "--alarm-name-prefix", PREFIX)
     for al in alarms.get("MetricAlarms", []):
-        w = {"title": f"{al['AlarmName']} ({al['StateValue']})",
-             "annotations": {"alarms": [al["AlarmArn"]]},
+        # The image API ignores alarm annotations, so draw the alarm's own metric
+        # (or metric-math expression) with its threshold as a horizontal line.
+        if "MetricName" in al:
+            dims = [x for d in al.get("Dimensions", []) for x in (d["Name"], d["Value"])]
+            stat = al.get("ExtendedStatistic") or al.get("Statistic")
+            metrics = [[al["Namespace"], al["MetricName"], *dims, {"stat": stat, "period": al["Period"]}]]
+        else:
+            metrics = []
+            for q in al["Metrics"]:
+                opts = {"id": q["Id"], "visible": q.get("ReturnData", True)}
+                if "Expression" in q:
+                    metrics.append([{"expression": q["Expression"], "label": q.get("Label", q["Id"]), **opts}])
+                else:
+                    m = q["MetricStat"]["Metric"]
+                    dims = [x for d in m.get("Dimensions", []) for x in (d["Name"], d["Value"])]
+                    metrics.append([m["Namespace"], m["MetricName"], *dims,
+                                    {"stat": q["MetricStat"]["Stat"], "period": q["MetricStat"]["Period"], **opts}])
+        w = {"title": f"{al['AlarmName']}  [{al['StateValue']}]  {al['ComparisonOperator']} {al['Threshold']:g}",
+             "metrics": metrics, "view": "timeSeries",
+             "annotations": {"horizontal": [{"value": al["Threshold"], "label": "alarm threshold", "color": "#d62728"}]},
              "start": start, "end": "P0D", "width": 900, "height": 300}
         render(w, os.path.join(a.out, f"cw-alarm-{slug(al['AlarmName'].removeprefix(PREFIX))}.png"))
 

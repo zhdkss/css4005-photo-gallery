@@ -1,0 +1,9 @@
+Timed cycle (2026-12-05, Learner Lab, from an empty state after the earlier destroy)
+terraform apply start : 2026-12-05T18:24:17Z
+terraform apply end   : 2026-12-05T18:27:34Z  (3m16.489s, Apply complete! Resources: 122 added)
+k3s nodes Ready       : 2026-12-05T18:29:09Z (3/3)
+app deployed, /readyz : 2026-12-05T18:30:27Z -> HTTP 200
+total apply -> readyz : 6 min 10 s (image build/scan/push not included)
+
+Load during the screenshots: k6 loadtest/spiky.js, see loadtest-k6-run2.txt
+  167743 requests, 1 failed (0.00 %), p95 409 ms; HPA 2 -> 8 -> 2 (Grafana panel)

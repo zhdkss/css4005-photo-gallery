@@ -77,7 +77,14 @@ spec:
       # service with no Ingress, so it is reachable only through a port-forward.
       grafana.ini:
         auth.anonymous: { enabled: true, org_role: Viewer }
-      resources: { requests: { cpu: 20m, memory: 96Mi }, limits: { memory: 256Mi } }
+      # Grafana 13 needs more than 256Mi and ~3 min for its first start on a
+      # t3.small; with the chart defaults the liveness probe killed it in a loop.
+      resources: { requests: { cpu: 50m, memory: 192Mi }, limits: { memory: 512Mi } }
+      livenessProbe:
+        httpGet: { path: /healthz, port: grafana }
+        initialDelaySeconds: 300
+        timeoutSeconds: 30
+        failureThreshold: 10
       sidecar:
         dashboards: { enabled: true, label: grafana_dashboard, searchNamespace: ALL }
 

@@ -1,0 +1,33 @@
+Finding (2026-12-05, second Learner Lab run): MySQL VMs booted before the NAT instance forwarded traffic.
+
+/var/log/bootstrap.log on mysql-primary and mysql-replica:
+  Ign:2 http://us-east-1.ec2.archive.ubuntu.com/ubuntu noble InRelease      (apt-get update only warns)
+  E: Unable to locate package prometheus-node-exporter
+  E: Unable to locate package prometheus-mysqld-exporter
+-> set -e stopped user-data before the exporters, the hourly backup / EBS snapshot timers and the
+   1-minute lag/disk metrics were installed. MySQL itself (from the AMI's package cache) and
+   replication were running, so /readyz was green; the gap showed up as "no data" for
+   ReplicaLagSeconds in CloudWatch.
+
+Fix in code: mysql.sh.tftpl and clickhouse.sh.tftpl wait (up to 10 min) until the Ubuntu mirror
+answers through the NAT before the first apt-get update.
+Fix on the running VMs: scripts/resume-mysql-bootstrap.sh re-ran the idempotent tail of each VM's
+own rendered user-data (18:50-18:53Z):
+  mysql-primary  "=== mysql primary ready 2026-12-05T18:51:52+00:00"
+  mysql-replica  "=== mysql replica ready 2026-12-05T18:52:59+00:00"
+  timers: mysql-metrics.timer (1 min), mysql-backup.timer (hourly), ebs-snapshot.timer (hourly)
+
+Second finding in the same run: mysqld_exporter reported mysql_up 0 with
+  Error 1045 (28000): Access denied for user 'exporter'@'localhost'
+although `mysql --defaults-extra-file=/etc/mysql/exporter.cnf` logged in fine. The exporter reads the
+file with go-ini, which strips an inline '#' comment before it removes double quotes; the generated
+exporter password contains '#'. Fix: the exporter file now quotes the value with backticks (kept
+verbatim by go-ini; backtick is not in the password symbol set). Applied live at 19:03Z:
+  mysql-primary  mysql_up 1, threads_connected 22
+  mysql-replica  mysql_up 1, mysql_slave_status_seconds_behind_master 0
+
+After the repair, the 19:00 timers ran on both VMs:
+  snapshot snap-0c08b92125c3e0166 of vol-0191f797bedace26f started   (primary)
+  backup s3://ci-dias-abris-5261-photos/backups/mysql/2026/12/05/1900-primary-ip-10-80-20-10.sql.gz in 4 s   (115.5 KiB)
+  snapshot snap-0a1b53aaf8196140f of vol-00042924ecf0d99d0 started   (replica)
+  backup s3://ci-dias-abris-5261-photos/backups/mysql/2026/12/05/1901-replica-ip-10-80-21-10.sql.gz in 4 s   (115.5 KiB)

@@ -1,50 +1,41 @@
+$ scripts/drills/zone-failure.sh us-east-1b   (re-run after AZRebalance suspend + server taint, 2026-12-05T18:30:44Z)
 == before
-NAME              STATUS   ROLES                  AGE   VERSION         ZONE
-ip-10-80-10-10    Ready    control-plane,master   80m   v1.33.13+k3s2   us-east-1a
-ip-10-80-10-171   Ready    <none>                 79m   v1.33.13+k3s2   us-east-1a
-ip-10-80-11-170   Ready    <none>                 33m   v1.33.13+k3s2   us-east-1b
+NAME              STATUS   ROLES                  AGE     VERSION         ZONE
+ip-10-80-10-10    Ready    control-plane,master   3m40s   v1.33.13+k3s2   us-east-1a
+ip-10-80-10-220   Ready    <none>                 3m27s   v1.33.13+k3s2   us-east-1a
+ip-10-80-11-69    Ready    <none>                 3m19s   v1.33.13+k3s2   us-east-1b
 
-NAME                             READY   STATUS    RESTARTS   AGE   IP          NODE              NOMINATED NODE   READINESS GATES
-photo-gallery-756f67b96b-t7l9t   1/1     Running   0          28m   10.42.3.3   ip-10-80-11-170   <none>           <none>
-photo-gallery-756f67b96b-tc26b   1/1     Running   0          39m   10.42.2.9   ip-10-80-10-171   <none>           <none>
+NAME                             READY   STATUS    RESTARTS   AGE   IP           NODE              NOMINATED NODE   READINESS GATES
+photo-gallery-6c4787c979-8pkgf   1/1     Running   0          83s   10.42.1.14   ip-10-80-10-220   <none>           <none>
+photo-gallery-6c4787c979-xzt67   1/1     Running   0          83s   10.42.2.7    ip-10-80-11-69    <none>           <none>
 
-node/ip-10-80-11-170 cordoned
+node/ip-10-80-11-69 cordoned
 
-node/ip-10-80-11-170 already cordoned
-evicting pod photo-gallery/photo-gallery-756f67b96b-t7l9t
+node/ip-10-80-11-69 already cordoned
+evicting pod photo-gallery/photo-gallery-6c4787c979-xzt67
+evicting pod kube-system/traefik-589869866b-t7fmp
+evicting pod monitoring/monitoring-grafana-6847b8b6f6-dvwr9
+pod/traefik-589869866b-t7fmp evicted
+pod/monitoring-grafana-6847b8b6f6-dvwr9 evicted
+pod/photo-gallery-6c4787c979-xzt67 evicted
+node/ip-10-80-11-69 drained
 
-Warning: ignoring DaemonSet-managed Pods: logging/fluent-bit-n7jgg, monitoring/monitoring-prometheus-node-exporter-vwszh
-There are pending pods in node "ip-10-80-11-170" when an error occurred: error when evicting pods/"photo-gallery-756f67b96b-t7l9t" -n "photo-gallery": Timeout: request did not complete within requested timeout - context deadline exceeded
-pod/photo-gallery-756f67b96b-t7l9t
-error: unable to drain node "ip-10-80-11-170" due to error: error when evicting pods/"photo-gallery-756f67b96b-t7l9t" -n "photo-gallery": Timeout: request did not complete within requested timeout - context deadline exceeded, continuing command...
-There are pending nodes to be drained:
- ip-10-80-11-170
-error when evicting pods/"photo-gallery-756f67b96b-t7l9t" -n "photo-gallery": Timeout: request did not complete within requested timeout - context deadline exceeded
-failed to run commands: exit status 1
-SSM command 2379cc99-75f3-4798-90cf-836dce614b4d on k3s-server (i-0cbd9c7b9569d7029) finished: Failed
-== zone us-east-1b drained in 154 s
+Warning: ignoring DaemonSet-managed Pods: logging/fluent-bit-pzhlv, monitoring/monitoring-prometheus-node-exporter-5kpkb
+== zone us-east-1b drained in 62 s
 == during
-NAME              STATUS                        ROLES                  AGE   VERSION         ZONE
-ip-10-80-10-10    Ready                         control-plane,master   85m   v1.33.13+k3s2   us-east-1a
-ip-10-80-10-171   Ready                         <none>                 84m   v1.33.13+k3s2   us-east-1a
-ip-10-80-11-170   NotReady,SchedulingDisabled   <none>                 38m   v1.33.13+k3s2   us-east-1b
+NAME              STATUS                     ROLES                  AGE     VERSION         ZONE
+ip-10-80-10-10    Ready                      control-plane,master   6m29s   v1.33.13+k3s2   us-east-1a
+ip-10-80-10-220   Ready                      <none>                 6m16s   v1.33.13+k3s2   us-east-1a
+ip-10-80-11-69    Ready,SchedulingDisabled   <none>                 6m8s    v1.33.13+k3s2   us-east-1b
 
-probe: 189 requests, 36 failed, longest outage 8.6s
-NAME                             READY   STATUS    RESTARTS   AGE   IP          NODE              NOMINATED NODE   READINESS GATES
-photo-gallery-756f67b96b-t7l9t   1/1     Running   0          33m   10.42.3.3   ip-10-80-11-170   <none>           <none>
-photo-gallery-756f67b96b-tc26b   1/1     Running   0          44m   10.42.2.9   ip-10-80-10-171   <none>           <none>
+NAME                             READY   STATUS    RESTARTS   AGE     IP           NODE              NOMINATED NODE   READINESS GATES
+photo-gallery-6c4787c979-8pkgf   1/1     Running   0          4m11s   10.42.1.14   ip-10-80-10-220   <none>           <none>
+photo-gallery-6c4787c979-tld2b   1/1     Running   0          102s    10.42.1.15   ip-10-80-10-220   <none>           <none>
 
-NAME            REFERENCE                  TARGETS              MINPODS   MAXPODS   REPLICAS   AGE
-photo-gallery   Deployment/photo-gallery   cpu: <unknown>/60%   2         8         2          79m
+NAME            REFERENCE                  TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+photo-gallery   Deployment/photo-gallery   cpu: 5%/60%   2         8         2          4m28s
 
+probe: 209 requests, 0 failed, longest outage 0s
 == restore
-node/ip-10-80-11-170 uncordoned
+node/ip-10-80-11-69 uncordoned
 
-
-== after the script (observed by hand, local time UTC+5)
-15:52:47 UTC (20:52:47 local) us-east-1b re-added to the ASG -> AZRebalance launched i-0bb9bd559d270983a (1b)
-  and terminated i-0c151afeaf03406ae (1a), the node holding the last ready app pod and both Traefik pods.
-Evicted monitoring pods had landed on the 2 GiB k3s server, which stopped answering (SSM ConnectionLost).
-ALB /readyz returned 502 from ~20:56 until 21:11:32 local (~15 min) while the new agents could not join.
-Recovery: server rebooted, tainted NoSchedule (only Prometheus tolerates it), agents joined, site 200.
-Fixes in commit 1ce6f7a: server taint + Prometheus toleration, ASG suspended_processes = ["AZRebalance"].

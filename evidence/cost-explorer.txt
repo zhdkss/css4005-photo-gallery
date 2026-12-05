@@ -1,0 +1,13 @@
+AWS Cost Explorer (get-cost-and-usage), 2026-12-01 .. 2026-12-05, UnblendedCost, USD, generated 2026-12-05T18:47Z
+Cost Explorer data lags by up to 24 h; the current day is an estimate.
+
+2026-12-01      0.00  (estimated)
+2026-12-02      0.00  (estimated)
+2026-12-03      0.00  (estimated)
+2026-12-04      0.00  (estimated)
+2026-12-05      0.00  (estimated)
+
+month to date: 0.00 USD   (variant budget: 25 USD/month)
+
+
+forecast rest of month: 0.08 USD

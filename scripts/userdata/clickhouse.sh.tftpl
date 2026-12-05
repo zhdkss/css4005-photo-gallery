@@ -9,6 +9,10 @@ PREFIX="${prefix}"
 export AWS_DEFAULT_REGION="${region}"
 export DEBIAN_FRONTEND=noninteractive
 
+# Private subnet: wait until the NAT instance forwards traffic. Without this a VM
+# that boots first gets an empty package index (apt-get update only warns) and
+# the later apt-get install of universe packages fails.
+for i in $(seq 1 120); do curl -s -m 5 -o /dev/null http://${region}.ec2.archive.ubuntu.com/ubuntu/dists/noble/InRelease && break; sleep 5; done
 apt-get update -y
 apt-get install -y unattended-upgrades apt-transport-https ca-certificates curl gnupg
 dpkg-reconfigure -f noninteractive unattended-upgrades
