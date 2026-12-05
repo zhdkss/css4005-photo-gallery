@@ -33,6 +33,6 @@ mysql_instance_type      = "t3.micro"
 clickhouse_instance_type = "t3.small"
 nat_instance_type        = "t4g.nano"
 
-use_lab_role                = false                          # true on AWS Academy Learner Lab
-github_repo                 = "zhdkss/css4005-photo-gallery" # -> OIDC CI role trusted for this repo (Learner Lab: set "")
-create_github_oidc_provider = true
+use_lab_role                = true # AWS Academy Learner Lab: VMs use LabInstanceProfile, DLM uses LabRole, no IAM roles created
+github_repo                 = ""   # Learner Lab cannot create the OIDC role; CI uses lab session keys (own account: "zhdkss/css4005-photo-gallery")
+create_github_oidc_provider = false

@@ -12,7 +12,7 @@
 |---|---|
 | Student | **TODO: Full name, student ID** |
 | Course / stream | CSS4005-ENG-**TODO (1 / 2)** |
-| Track | AWS (**TODO: own account / Learner Lab**) |
+| Track | AWS Academy **Learner Lab** (`use_lab_role = true`: VMs use `LabInstanceProfile`; the least-privilege policies I would attach instead are in §8) |
 | Region / zones | `us-east-1`, zones `us-east-1a`, `us-east-1b` |
 | Repository | https://github.com/zhdkss/css4005-photo-gallery (public) |
 | Demo video (if torn down) | **TODO: link** |
@@ -32,7 +32,7 @@ and CI checks that the copies outside Terraform agree with it ([tests/test_varia
 | traffic_pattern | spiky | HPA scale-up with 0 s stabilization, +100 %/15 s ([k8s/app/hpa.yaml](k8s/app/hpa.yaml)); ASG target tracking 70 % CPU, min 2 / max 4 ([modules/cluster/main.tf](terraform/modules/cluster/main.tf)); spike scenario [loadtest/spiky.js](loadtest/spiky.js) |
 | rpo | 1 h | hourly DLM EBS snapshots + hourly `mysqldump` to S3 + async replica ([modules/database/main.tf](terraform/modules/database/main.tf), [scripts/userdata/mysql.sh.tftpl](scripts/userdata/mysql.sh.tftpl)); replica-lag alarm 300 s |
 | rto | 4 h | timed drills [restore-test.sh](scripts/drills/restore-test.sh) and [db-failover.sh](scripts/drills/db-failover.sh) (§7) |
-| monthly_budget_usd | 25 | `aws_budgets_budget` 50/80/100 % actual + 100 % forecast ([modules/monitoring/main.tf](terraform/modules/monitoring/main.tf)); k3s instead of EKS (ADR-0001), NAT instance (ADR-0002) |
+| monthly_budget_usd | 25 | own account: `aws_budgets_budget` 50/80/100 % actual + 100 % forecast ([modules/monitoring/main.tf](terraform/modules/monitoring/main.tf)); **Learner Lab** (Budgets API blocked, `enable_budget = !use_lab_role`): lab spend panel checked each session, platform destroyed after every session; k3s instead of EKS (ADR-0001), NAT instance (ADR-0002) |
 | db_engine | mysql | MySQL 8.0 primary `10.80.20.10` (AZ a) + replica `10.80.21.10` (AZ b) on Ubuntu 24.04 VMs |
 | clickhouse_required | yes | ClickHouse VM `10.80.20.20`, app writes every change as an event ([app/analytics.py](app/analytics.py), [clickhouse.sh.tftpl](scripts/userdata/clickhouse.sh.tftpl)) |
 | cluster | managed-k8s-if-credits | built as **k3s-on-autoscaled-vms** (`cluster_build`), justified in [ADR-0001](docs/adr/0001-k3s-instead-of-eks.md) |
