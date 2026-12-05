@@ -12,7 +12,9 @@ IID=$(aws ec2 describe-instances \
   --query 'Reservations[].Instances[].InstanceId' --output text | awk '{print $1}')
 [ -n "$IID" ] || { echo "no running instance with Role=$ROLE" >&2; exit 2; }
 
-PARAMS=$(python3 -c 'import json,sys; print(json.dumps({"commands": [sys.argv[1]], "executionTimeout": ["900"]}))' "$CMD")
+# AWS-RunShellScript runs under /bin/sh (dash: no pipefail, no [[ ]]), so ship the
+# command base64-encoded and run it with bash; this also avoids any quoting issues.
+PARAMS=$(python3 -c 'import base64,json,sys; c=base64.b64encode(sys.argv[1].encode()).decode(); print(json.dumps({"commands": ["echo " + c + " | base64 -d | bash"], "executionTimeout": ["900"]}))' "$CMD")
 CID=$(aws ssm send-command --instance-ids "$IID" --document-name AWS-RunShellScript \
   --comment "$PREFIX $ROLE" --parameters "$PARAMS" --query Command.CommandId --output text)
 
