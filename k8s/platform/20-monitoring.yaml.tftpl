@@ -24,6 +24,8 @@ spec:
         retentionSize: 3GB
         scrapeInterval: 15s
         nodeSelector: { "node-role.${prefix}/control": "true" }
+        # the server is tainted NoSchedule; Prometheus is the one workload meant to run there
+        tolerations: [{ key: "node-role.${prefix}/control", operator: Exists, effect: NoSchedule }]
         resources:
           requests: { cpu: 100m, memory: 300Mi }
           limits: { memory: 800Mi }

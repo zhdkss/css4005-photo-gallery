@@ -47,6 +47,7 @@ curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL="${channel}" K3S_TOKEN="$K3S_
   --tls-san "$SERVER_IP" \
   --node-label "topology.kubernetes.io/zone=$AZ" \
   --node-label "node-role.${prefix}/control=true" \
+  --node-taint "node-role.${prefix}/control=true:NoSchedule" \
   --disable servicelb \
   --secrets-encryption \
   --write-kubeconfig-mode 0600

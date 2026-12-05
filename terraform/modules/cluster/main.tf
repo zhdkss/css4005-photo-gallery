@@ -145,6 +145,10 @@ resource "aws_autoscaling_group" "agents" {
   default_instance_warmup   = 180
   target_group_arns         = [aws_lb_target_group.traefik.arn]
   enabled_metrics           = ["GroupInServiceInstances", "GroupDesiredCapacity", "GroupTotalInstances"]
+  # Zone drill finding: when a zone came back, AZRebalance terminated the healthy
+  # node in the other zone (it held the last ready pod) -> ~15 min outage.
+  # Kubernetes spreads pods itself; the ASG only has to keep the node count.
+  suspended_processes = ["AZRebalance"]
 
   launch_template {
     id      = aws_launch_template.agent.id

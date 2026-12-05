@@ -156,11 +156,13 @@ resource "aws_instance" "nat" {
   vpc_security_group_ids      = [aws_security_group.nat.id]
   associate_public_ip_address = true
   source_dest_check           = false # required to forward packets for other hosts
+  # same tags as the launch template sets: scripts find VMs by Role
+  tags = { Name = "${var.prefix}-nat", Role = "nat" }
   launch_template {
     id      = aws_launch_template.nat.id
     version = aws_launch_template.nat.latest_version
   }
-  lifecycle { ignore_changes = [launch_template] }
+  lifecycle { ignore_changes = [launch_template, user_data] } # user data comes from the launch template
 }
 
 # ---------- second layer: stateless NACL on the DB subnets ----------
