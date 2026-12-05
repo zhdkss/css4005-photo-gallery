@@ -132,12 +132,14 @@ EOF
 fi
 
 # ---------- client credential files (root-only / exporter-only, 0400) ----------
-printf '[client]\nuser=backup\npassword=%s\n' "$(param db/backup)" > /etc/mysql/backup.cnf
+# Values are double-quoted: an unquoted '#' (one of the allowed symbols) starts a
+# comment in MySQL option files and would cut the password short.
+printf '[client]\nuser=backup\npassword="%s"\n' "$(param db/backup)" > /etc/mysql/backup.cnf
 chmod 0400 /etc/mysql/backup.cnf
 
 # ---------- exporters for Prometheus (node 9100, mysqld 9104) ----------
 apt-get install -y prometheus-node-exporter prometheus-mysqld-exporter
-printf '[client]\nuser=exporter\npassword=%s\nhost=127.0.0.1\n' "$(param db/exporter)" > /etc/mysql/exporter.cnf
+printf '[client]\nuser=exporter\npassword="%s"\nsocket=/var/run/mysqld/mysqld.sock\n' "$(param db/exporter)" > /etc/mysql/exporter.cnf
 chown prometheus:prometheus /etc/mysql/exporter.cnf && chmod 0400 /etc/mysql/exporter.cnf
 echo 'ARGS="--config.my-cnf=/etc/mysql/exporter.cnf --collect.slave_status --collect.info_schema.processlist"' > /etc/default/prometheus-mysqld-exporter
 systemctl restart prometheus-mysqld-exporter prometheus-node-exporter
