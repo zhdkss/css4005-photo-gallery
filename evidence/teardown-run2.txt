@@ -1,0 +1,12 @@
+Teardown, second run (2026-12-05T19:14:48Z)
+terraform destroy: 2026-12-05T19:09:06Z -> 2026-12-05T19:13:56Z, Destroy complete! Resources: 122 destroyed. (4m49.461s)
+terraform state list: 0 resources
+scripts/lab-buckets.sh delete -> s3://ci-dias-abris-5261-photos, s3://ci-dias-abris-5261-logs deleted; vm-timer snapshots deleted (2)
+instances (not terminated): 0
+volumes: 0
+snapshots tagged Project: 0
+VPC 10.80.0.0/16: 0
+load balancers: 0
+SSM parameters: 0
+ECR repos: 0
+buckets left: ci-dias-abris-5261-tfstate

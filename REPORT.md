@@ -1,7 +1,8 @@
 # CSS4005 Final Project Report — Photo gallery (`ci-dias-abris-5261`)
 
 > **How to read the evidence.** Every claim links to the file that implements it.
-> Live run on AWS Academy Learner Lab, 2026-12-05 (times are UTC+5 unless marked UTC). Raw command output is in [evidence/](evidence); the sections below quote it.
+> Live runs on AWS Academy Learner Lab, 2026-12-05: first run 20:00–21:45 UTC+5 (times are UTC+5 unless
+> marked UTC); second run 18:24–19:15 UTC for the items the first run could not capture. Raw command output is in [evidence/](evidence); the sections below quote it.
 > Remaining blocks marked **`EVIDENCE TODO`** must be replaced with the real screenshot / command output
 > after `terraform apply` (the exact command is given next to each one, and all of them are
 > collected in [docs/RUNBOOK.md](docs/RUNBOOK.md) §3). Every screenshot must show the prefix
@@ -255,8 +256,9 @@ vus_max 150
 HPA reacted within one sample (~35 s) to both spikes and scaled back to 2 about 5 min after the second.
 **The ASG did not add nodes**: 8 pods fit on the 2 agents and average agent CPU never stayed above the
 70 % target, so node scaling was not exercised by this test (scaling activities show only drill
-replacements). The CPU > 80 % alarm stayed `OK`. Dashboard screenshots: **TODO (not captured — the
-browser automation could not open the AWS console)**.
+replacements). The CPU > 80 % alarm stayed `OK`. The same k6 script was run again in the second session
+(18:45–19:00 UTC, [loadtest-k6-run2.txt](evidence/loadtest-k6-run2.txt)): **167 743 requests, 1 failed
+(0.00 %), p95 409 ms**, HPA 2 → 8 → 2 again; the dashboards captured during that run are in §12.
 
 **Self-healing** ([self-heal.sh](scripts/drills/self-heal.sh)): (1) delete a pod → ReplicaSet recreates it;
 (2) terminate an agent VM → ASG launches a replacement, k3s joins it, `prune-nodes` removes the dead node.
@@ -299,7 +301,15 @@ Learner Lab note: the lab's SCP denies `s3:GetBucketObjectLockConfiguration`, wh
 
 **Evidence (partial):** upload `sample.png` → `GET /api/items/1/attachment` returned
 `307` to `https://ci-dias-abris-5261-photos.s3.amazonaws.com/items/1/…?response-content-disposition=inline…` (SigV4).
-**TODO:** the expiry check (`X-Amz-Expires=300`, `AccessDenied … Request has expired` after 300 s) was not captured.
+Expiry check, second run ([presigned-expiry.txt](evidence/presigned-expiry.txt), credential/signature redacted):
+
+```
+GET /api/items/1/attachment -> 307 to https://ci-dias-abris-5261-photos.s3.amazonaws.com/items/1/…
+    &X-Amz-Date=20261205T183103Z&X-Amz-Expires=300&X-Amz-SignedHeaders=host&X-Amz-Signature=<redacted>
+t=0s   GET presigned URL: HTTP 200
+t=310s GET same URL   : HTTP 403   <Code>AccessDenied</Code><Message>Request has expired</Message>
+bucket object without signature: HTTP 403
+```
 
 **DB data disk.** Separate encrypted gp3 EBS volume (10 GB, xfs) mounted at `/var/lib/mysql`, OS on its own
 root volume. Tagged `Snapshot=ci-dias-abris-5261-mysql-data` → DLM policy: **every 1 h, keep 7 days**
@@ -327,7 +337,11 @@ Source_Host: 10.80.20.10   Replica_IO_Running: Yes   Replica_SQL_Running: Yes
 Source_SSL_Allowed: Yes    Seconds_Behind_Source: 0  Auto_Position: 1
 Retrieved_Gtid_Set: …:1-8471   Executed_Gtid_Set: …:1-8470
 ```
-Replica-lag graph: **TODO (screenshot not captured)**.
+Replica-lag graphs (second run): CloudWatch [cw-mysql-replica-lag-s.png](evidence/screenshots/cw-mysql-replica-lag-s.png)
+(custom metric `ReplicaLagSeconds`, 0 s) and Grafana [grafana-3-mysql.jpg](evidence/screenshots/grafana-3-mysql.jpg)
+(mysqld-exporter, 0 s). Both only start at ~18:52 UTC: see the bootstrap finding in §10.
+
+![Replica lag, CloudWatch](evidence/screenshots/cw-mysql-replica-lag-s.png)
 
 **ClickHouse.** Single node `10.80.20.20` (HTTP 8123). The app records every create/update/delete/upload as a
 row in `events` ([app/analytics.py](app/analytics.py)); failures there never break the main request.
@@ -336,7 +350,18 @@ row in `events` ([app/analytics.py](app/analytics.py)); failures there never bre
 Bug found on the first deploy: the URL-encoded password in `CLICKHOUSE_URL` was not decoded by
 `clickhouse_connect`'s `dsn=` parsing (`AUTHENTICATION_FAILED`), so the app ran with analytics off; fixed by
 parsing the URL in [app/analytics.py](app/analytics.py) (unit test added, commit `fa08e67`).
-**TODO:** the `SELECT action, count() FROM events GROUP BY action` output was not captured before teardown.
+Second run, after the k6 test and a few PUT/DELETE calls ([clickhouse-events.txt](evidence/clickhouse-events.txt)):
+
+```
+SELECT action, count() AS n FROM gallery.events GROUP BY action ORDER BY n DESC
+   ┌─action─┬─────n─┐
+1. │ create │ 10768 │
+2. │ update │     3 │
+3. │ delete │     2 │
+4. │ attach │     1 │
+   └────────┴───────┘
+```
+Events per minute in the same file follow the two k6 spikes (≈1 100–1 300/min at the peaks).
 
 **Roles** (created in [mysql.sh.tftpl](scripts/userdata/mysql.sh.tftpl)):
 
@@ -467,7 +492,10 @@ user data templates only contain SSM *paths*; outputs only list parameter *names
 **are in Terraform state** — the state bucket is private, versioned, SSE-encrypted and only my admin identity can read it.
 
 **Evidence (partial):** gitleaks green on [run 47489548412](https://github.com/zhdkss/css4005-photo-gallery/actions/runs/47489548412)
-(see §10). **TODO:** launch-template user-data grep not captured.
+(see §10). Launch-template user data, second run ([launch-template-userdata-check.txt](evidence/launch-template-userdata-check.txt)):
+every template's latest user data was decoded and compared with all 10 SSM SecureString values —
+**0 secret values in any of the 6 templates**; the MySQL/ClickHouse templates only contain the SSM paths
+(`/ci-dias-abris-5261/db/mysql`, `/ci-dias-abris-5261/db/clickhouse`) and `aws ssm get-parameter` calls.
 
 **Rotation plan.** [scripts/rotate-app-rw.sh](scripts/rotate-app-rw.sh): generate a policy-compliant password →
 `ALTER USER app_rw` on the primary → `aws ssm put-parameter --overwrite` → `sync-secrets` → rolling restart;
@@ -494,8 +522,12 @@ with `apt-get upgrade` for current security fixes, non-root uid 10001, `HEALTHCH
 
 **Evidence (partial):** green run [47489548412](https://github.com/zhdkss/css4005-photo-gallery/actions/runs/47489548412);
 blocked run (gitleaks) [47489136213](https://github.com/zhdkss/css4005-photo-gallery/actions/runs/47489136213).
-**TODO:** screenshots, and a deploy-job run — in this Learner Lab run the deploy steps were executed from my
-machine with the same commands (see §4), because no AWS session keys were stored in GitHub.
+Screenshots: [ci-green-run.jpg](evidence/screenshots/ci-green-run.jpg) (run 47543686694, all jobs green, deploy
+skipped) and [ci-blocked-secret-scan.jpg](evidence/screenshots/ci-blocked-secret-scan.jpg) (run 47489136213, secret-scan
+failed, build and deploy never ran). The deploy job itself was not run from GitHub: in the Learner Lab the deploy
+steps were executed from my machine with the same commands (see §4), because no AWS session keys were stored in GitHub.
+
+![CI blocked by secret-scan](evidence/screenshots/ci-blocked-secret-scan.jpg)
 
 **How CI authenticates:** GitHub OIDC → `sts:AssumeRoleWithWebIdentity` on `ci-dias-abris-5261-role-github-ci`,
 trust restricted to this repo's `main` branch / `production` environment, 1 h sessions. No long-lived
@@ -521,9 +553,12 @@ AWS keys in GitHub. (Learner Lab fallback: the lab's short-lived session keys as
 | Live run | deploy check | ClickHouse auth failed: URL-encoded password not decoded | Medium | **fixed** `fa08e67` + unit test |
 | Live run | SSM check | NAT bootstrap OOM-killed on t4g.nano → no egress for private VMs | High | **fixed** (swap before dnf) |
 | Live run | rollout | k3s server hung (2 GiB, no swap, ingress only there) → all targets unhealthy | High | **fixed** `7e29a49`, `1ce6f7a` (swap, taint, Traefik anti-affinity) |
-| Live run | zone drill | ASG AZRebalance killed the healthy node on zone restore → ~15 min outage | High | **fixed** `1ce6f7a` (AZRebalance suspended); re-run pending |
+| Live run | zone drill | ASG AZRebalance killed the healthy node on zone restore → ~15 min outage | High | **fixed** `1ce6f7a` (AZRebalance suspended); **re-run: 209 probes, 0 failed** (§13) |
 | Live run | failover drill | `kctl.sh` lost argument quoting → EndpointSlice patch failed | Medium | **fixed** `5048932` |
 | Live run | metrics | mysqld-exporter `host=127.0.0.1` rejected with `skip_name_resolve` | Low | **fixed** (unix socket) |
+| Live run 2 | bootstrap | MySQL VMs booted before the NAT forwarded traffic: `apt-get update` only warned, the exporter install failed, `set -e` stopped user data → **no hourly backup / snapshot timers, no lag metric** (site still green) | High | **fixed** `ab8bfc9`: wait for the mirror through the NAT before apt; running VMs repaired with [resume-mysql-bootstrap.sh](scripts/resume-mysql-bootstrap.sh); 19:00 backups + snapshots then ran ([bootstrap-nat-race.txt](evidence/bootstrap-nat-race.txt)) |
+| Live run 2 | metrics | mysqld-exporter `1045 Access denied`: go-ini cuts `#` as a comment before removing double quotes | Medium | **fixed** `ab8bfc9` (backtick-quoted value) |
+| Live run 2 | monitoring | Grafana 13 killed by its liveness probe in a loop (256 Mi limit, slow first start on t3.small) | Medium | **fixed** `ab8bfc9` (512 Mi, liveness delay 300 s) |
 
 ## 11. Infrastructure as Code
 
@@ -556,7 +591,13 @@ code (S3 bucket resource and DLM blocked by the lab's policies, DLM/SG descripti
 fixed-IP instances, NAT bootstrap OOM), after which `apply` converged without manual changes in AWS.
 Teardown: `terraform destroy` → **122 resources destroyed** (74 in the first run, which stopped on a local
 network timeout, then 48 after a `force-unlock` of the stale lock; 280 s + 79 s).
-> **EVIDENCE TODO:** a timed `destroy` → `apply` → `/readyz` cycle in one go was not repeated in this session.
+**Timed cycle, second run** ([timed-apply-readyz.txt](evidence/timed-apply-readyz.txt)): from the empty state left by the
+first run's destroy, `terraform apply` 18:24:17 → 18:27:34 UTC (**3 min 16 s, 122 resources**), 3/3 k3s nodes Ready
+18:29:09, app deployed and **`/readyz` 200 at 18:30:27 — 6 min 10 s from apply to a serving site** (image build,
+scan and push not included). The closing `terraform destroy` 19:09:06 → 19:13:56 UTC: **122 destroyed in 4 min 49 s, in one pass**, then
+`lab-buckets.sh delete` and the 2 timer snapshots; afterwards 0 instances, volumes, snapshots, VPCs, load balancers,
+SSM parameters and ECR repos remain, only the state bucket ([teardown-run2.txt](evidence/teardown-run2.txt)).
+Full cycle: **apply → serving in ~6 min, destroy in ~5 min**.
 
 ## 12. Monitoring and logging
 
@@ -566,7 +607,32 @@ logs. Grafana (kube-prometheus-stack, dashboard as code
 [40-grafana-dashboard.yaml.tftpl](k8s/platform/40-grafana-dashboard.yaml.tftpl)): app RED (rate, errors,
 duration), pods + HPA replicas, node CPU/memory, MySQL (mysqld-exporter).
 
-> **EVIDENCE TODO** — screenshots of both dashboards during the load test (not captured in the 2026-12-05 run).
+**Screenshots, second run, during the k6 spiky test (18:45–19:00 UTC).** The AWS console cannot be opened by my
+browser automation, so the CloudWatch graphs are rendered by CloudWatch itself through the API
+([scripts/cw-snapshot.py](scripts/cw-snapshot.py), `GetMetricWidgetImage` with each widget's own definition from
+the dashboard); Grafana was opened through an SSM port-forward ([scripts/grafana-tunnel.sh](scripts/grafana-tunnel.sh),
+Grafana stays a ClusterIP service with a read-only anonymous view).
+
+| CloudWatch dashboard `ci-dias-abris-5261-platform` | |
+|---|---|
+| ![ALB requests / 5xx](evidence/screenshots/cw-alb-requests-5xx.png) | ![ALB latency](evidence/screenshots/cw-alb-latency-p50-p95.png) |
+| ![Agent CPU and nodes](evidence/screenshots/cw-k3s-agents-cpu-alarm-80-and-node-count.png) | ![Targets](evidence/screenshots/cw-healthy-unhealthy-targets.png) |
+| ![Replica lag](evidence/screenshots/cw-mysql-replica-lag-s.png) | ![Data disk](evidence/screenshots/cw-mysql-data-disk-used.png) |
+
+Each alarm drawn with its threshold: [5xx > 5/min](evidence/screenshots/cw-alarm-5xx-above-5-per-min.png) (the single
+orange point at 18:49 is the one failed k6 request), [CPU > 80 %](evidence/screenshots/cw-alarm-k8s-nodes-cpu-above-80.png),
+[unhealthy targets](evidence/screenshots/cw-alarm-unhealthy-targets.png), [p95 > 1 s](evidence/screenshots/cw-alarm-p95-latency-above-1s.png),
+[replica lag](evidence/screenshots/cw-alarm-mysql-replica-lag.png), data disk [primary](evidence/screenshots/cw-alarm-mysql-primary-data-disk-above-80.png) /
+[replica](evidence/screenshots/cw-alarm-mysql-replica-data-disk-above-80.png).
+
+Grafana dashboard `ci-dias-abris-5261 photo-gallery platform` (UTC):
+
+![Grafana: rate, errors, latency, HPA](evidence/screenshots/grafana-1-rate-latency-hpa.jpg)
+![Grafana: pods, nodes](evidence/screenshots/grafana-2-pods-nodes.jpg)
+![Grafana: MySQL](evidence/screenshots/grafana-3-mysql.jpg)
+
+The "5xx error ratio" panel shows *No data* because there were no 5xx series in the window; the HPA panel shows
+2 → 8 replicas within a minute of each spike (the dip at 18:55 is the scale-down window between spikes).
 
 **Alerts** (all → SNS `ci-dias-abris-5261-alerts` → e-mail):
 
@@ -618,7 +684,17 @@ whole time, then restore. Traffic continues from AZ a.
   2 GiB server, which hung, so the new agents could not join: **`/readyz` 502 from ~20:56 to 21:11:32 (~15 min)**.
 - Recovery: server rebooted, tainted `NoSchedule`, agents joined, site back.
 - Fixes (commit `1ce6f7a`): `suspended_processes = ["AZRebalance"]` on the agent ASG; server taint + Prometheus
-  toleration so evicted pods can no longer overload the control plane. The drill should be re-run to show the fix.
+  toleration so evicted pods can no longer overload the control plane.
+
+**Re-run with the fixes** (second session, 2026-12-05 18:30 UTC, [drill-zone-failure.txt](evidence/drill-zone-failure.txt),
+[probe-zone-us-east-1b.csv](evidence/probe-zone-us-east-1b.csv); the first run is kept as `*-run1.*`):
+
+```
+== zone us-east-1b drained in 62 s        (app pod, Traefik and Grafana evicted to us-east-1a)
+== during: ip-10-80-11-69 Ready,SchedulingDisabled; 2/2 app pods Running on ip-10-80-10-220; HPA 2/2
+probe: 209 requests, 0 failed, longest outage 0s
+== restore: subnet re-added to the ASG, node uncordoned — no instance terminated, 3/3 nodes Ready
+```
 
 Known limit (stated honestly): losing **us-east-1a** would also take the k3s server, the NAT instance and
 the MySQL primary — the running pods keep serving from AZ b, but the DB needs the failover drill
@@ -659,8 +735,12 @@ the MySQL primary — the running pods keep serving from AZ b, but the DB needs 
 "build → collect evidence → destroy": ≈ $0.18/h means a 6-hour evidence session ≈ $1.10, and the
 whole project (≈ 4 sessions) stays far below $25.
 
-> **EVIDENCE TODO** — Pricing Calculator link/screenshot; Cost Explorer filtered by tag `Project=ci-dias-abris-5261`
-> (actual spend); Budgets screenshot showing `ci-dias-abris-5261-monthly-25usd`.
+**Actual spend** ([cost-explorer.txt](evidence/cost-explorer.txt), `aws ce get-cost-and-usage`, 2026-12-01 … 12-05):
+**$0.00 recorded month to date, forecast for the rest of the month $0.08** — Cost Explorer lags by up to 24 h,
+so the two 2026-12-05 sessions are not in it yet; the Learner Lab panel showed "Used $0 of $50" at the start of the
+second session. The Budgets resource is disabled in lab mode (`enable_budget = !use_lab_role`), so there is no
+`…-monthly-25usd` budget to show in this account.
+> **TODO** — Pricing Calculator link/screenshot of the table above.
 
 **Optimizations** (≥ 3):
 1. **Teardown between sessions** (already the operating model) — 24/7 → ~$5/month actual.
@@ -697,7 +777,10 @@ deletion (the tagging API is eventually consistent); the direct `describe-*` cal
 - **What actually broke in the live run (2026-12-05), for you to describe:** lab SCP blocking the S3 bucket
   resource and DLM, the NAT instance running out of memory, the 2 GiB k3s server hanging, empty backups
   caused by `#` in a password, the ClickHouse URL encoding, and the zone drill outage caused by AZRebalance
-  (see the findings table in §10 and the evidence sections).
+  (see the findings table in §10 and the evidence sections). In the second run: the zone drill re-run with
+  0 failed probes, the MySQL VMs that booted before the NAT and silently skipped their backup timers (the
+  site was green — only a "no data" graph showed it), the same `#` breaking the exporter in a different
+  parser, and Grafana killed by its own liveness probe.
 - **Next time:** automate DB failover (Orchestrator or a small controller), a real domain + ACM cert,
   HA k3s control plane (3 servers with embedded etcd), Spot agents, arm64 images.
 - **Sources and tools:** course materials and the template repo; AWS, Terraform, k3s, kube-prometheus-stack,
