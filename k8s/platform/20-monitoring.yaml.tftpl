@@ -73,6 +73,10 @@ spec:
         userKey: admin-user
         passwordKey: admin-password
       persistence: { enabled: false }       # dashboards are code (ConfigMaps), nothing to persist
+      # Read-only anonymous view for evidence screenshots. Grafana is a ClusterIP
+      # service with no Ingress, so it is reachable only through a port-forward.
+      grafana.ini:
+        auth.anonymous: { enabled: true, org_role: Viewer }
       resources: { requests: { cpu: 20m, memory: 96Mi }, limits: { memory: 256Mi } }
       sidecar:
         dashboards: { enabled: true, label: grafana_dashboard, searchNamespace: ALL }
