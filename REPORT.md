@@ -13,12 +13,12 @@
 | | |
 |---|---|
 | Student | Dias Abris, S23067703 |
-| Course / stream | CSS4005-ENG-**TODO (1 / 2)** |
+| Course / stream | CSS4005-ENG-2 |
 | Track | AWS Academy **Learner Lab** (`use_lab_role = true`: VMs use `LabInstanceProfile`; the least-privilege policies I would attach instead are in §8) |
 | Region / zones | `us-east-1`, zones `us-east-1a`, `us-east-1b` |
 | Repository | https://github.com/zhdkss/css4005-photo-gallery (public) |
 | Demo video (if torn down) | **TODO: link** |
-| Submission date | **TODO** |
+| Submission date | 2026-12-18 (exam, 12:00–15:00) |
 
 ## 1. Variant applied
 
