@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Deploy the current commit from a workstation with the same steps as the CI
+# deploy job (Learner Lab: session keys are not stored in GitHub).
+#   build -> Trivy (HIGH/CRITICAL, fixed only) -> push :<sha> to ECR
+#   -> render k8s/app -> S3 deploy/<sha>/manifests.yaml -> deploy-app.sh on the server (SSM)
+#   scripts/deploy-local.sh
+# Needs: Docker, kubectl (only for `kubectl kustomize`), the AWS CLI.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+PREFIX="${PREFIX:-ci-dias-abris-5261}"
+TRIVY_IMAGE="${TRIVY_IMAGE:-aquasec/trivy:0.76.1}"
+SHA=$(git rev-parse HEAD)
+[ -z "$(git status --porcelain -- app Dockerfile requirements.txt k8s/app)" ] \
+  || { echo "commit app/ and k8s/app changes first: the image tag is the commit SHA" >&2; exit 1; }
+
+ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+REGION="${AWS_DEFAULT_REGION:-us-east-1}"
+REGISTRY="$ACCOUNT.dkr.ecr.$REGION.amazonaws.com"
+IMAGE="$REGISTRY/$PREFIX/photo-gallery:$SHA"
+
+echo "== build $IMAGE"
+docker build -q -t "$IMAGE" . >/dev/null
+echo "== scan"
+MSYS_NO_PATHCONV=1 docker run --rm -v //var/run/docker.sock:/var/run/docker.sock "$TRIVY_IMAGE" image \
+  --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --quiet "$IMAGE"
+echo "== push"
+aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY" >/dev/null
+docker push -q "$IMAGE"
+
+echo "== manifests -> s3://$PREFIX-photos/deploy/$SHA/"
+TMP=$(mktemp -d .deploy.XXXX); trap 'rm -rf "$TMP"' EXIT
+kubectl kustomize k8s/app | sed -e "s#IMAGE_PLACEHOLDER#$IMAGE#" -e "s#GIT_SHA_PLACEHOLDER#$SHA#" > "$TMP/manifests.yaml"
+aws s3 cp "$TMP/manifests.yaml" "s3://$PREFIX-photos/deploy/$SHA/manifests.yaml" --sse AES256 --no-progress >/dev/null
+
+echo "== deploy-app.sh $SHA"
+scripts/ssm-run.sh k3s-server "/usr/local/sbin/deploy-app.sh $SHA"
+URL=$(scripts/alb-url.sh)
+for _ in $(seq 1 30); do [ "$(curl -sk -o /dev/null -w '%{http_code}' "$URL/readyz")" = 200 ] && break; sleep 5; done
+curl -sk "$URL/info"; echo

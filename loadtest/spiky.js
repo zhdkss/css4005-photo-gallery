@@ -5,22 +5,30 @@
 import http from "k6/http";
 import { check, sleep } from "k6";
 
+// -e SHORT=1: one 4-minute spike for the demo video (docs/DEMO.md); default: the full test.
+const FULL = [
+  { duration: "1m", target: 5 },    // baseline
+  { duration: "20s", target: 120 }, // spike 1
+  { duration: "4m", target: 120 },
+  { duration: "20s", target: 5 },   // drop
+  { duration: "3m", target: 5 },
+  { duration: "20s", target: 150 }, // spike 2
+  { duration: "4m", target: 150 },
+  { duration: "30s", target: 0 },
+];
+const SHORT = [
+  { duration: "20s", target: 120 },
+  { duration: "3m", target: 120 },
+  { duration: "30s", target: 0 },
+];
+
 export const options = {
   insecureSkipTLSVerify: true, // self-signed ALB certificate (ADR-0004)
   scenarios: {
     spiky: {
       executor: "ramping-vus",
       startVUs: 0,
-      stages: [
-        { duration: "1m", target: 5 },    // baseline
-        { duration: "20s", target: 120 }, // spike 1
-        { duration: "4m", target: 120 },
-        { duration: "20s", target: 5 },   // drop
-        { duration: "3m", target: 5 },
-        { duration: "20s", target: 150 }, // spike 2
-        { duration: "4m", target: 150 },
-        { duration: "30s", target: 0 },
-      ],
+      stages: __ENV.SHORT ? SHORT : FULL,
     },
   },
   thresholds: {

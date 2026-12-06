@@ -32,3 +32,6 @@ manifests.yaml
 # Terraform plan files contain generated secrets
 *.tfplan
 tfplan
+
+# scripts/deploy-local.sh scratch dir
+.deploy.*/

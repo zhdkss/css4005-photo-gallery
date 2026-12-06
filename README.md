@@ -11,6 +11,7 @@ Built on the [CSS4005 final-project template](https://github.com/weeebdev-edu/cs
 
 - **Report:** [REPORT.md](REPORT.md). It follows the course template, and every claim links to the file that implements it.
 - **Runbook (build, collect evidence, tear down):** [docs/RUNBOOK.md](docs/RUNBOOK.md)
+- **Demo video script (≤ 10 min, for the defense):** [docs/DEMO.md](docs/DEMO.md); local deploy with the CI steps: `scripts/deploy-local.sh`
 - **Decisions:** [docs/adr/](docs/adr)
 
 ![Architecture](docs/architecture.svg)
