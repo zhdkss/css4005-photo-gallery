@@ -718,7 +718,7 @@ the MySQL primary — the running pods keep serving from AZ b, but the DB needs 
 - **Sustainability.** Small right-sized instances, Graviton NAT, scale-in to minimum after spikes, data expired by
   lifecycle; the platform runs only while it is being evaluated.
 
-**Cost estimate** (us-east-1 on-demand, 730 h; verify with the AWS Pricing Calculator and paste its link):
+**Cost estimate** (us-east-1 on-demand, 730 h; $/h is per row, i.e. quantity × unit price; checked in the AWS Pricing Calculator below):
 
 | Item | Qty | $/h | $/month |
 |---|---|---|---|
@@ -740,7 +740,15 @@ whole project (≈ 4 sessions) stays far below $25.
 so the two 2026-12-05 sessions are not in it yet; the Learner Lab panel showed "Used $0 of $50" at the start of the
 second session. The Budgets resource is disabled in lab mode (`enable_budget = !use_lab_role`), so there is no
 `…-monthly-25usd` budget to show in this account.
-> **TODO** — Pricing Calculator link/screenshot of the table above.
+
+**AWS Pricing Calculator** ([pricing-calculator.jpg](evidence/screenshots/pricing-calculator.jpg), 2026-12-09, us-east-1,
+On-Demand, 100 % utilisation): the six priced rows of the table above were entered one by one and the calculator returns
+exactly the same figures — EC2 t3.small ×4 **60.74**, t3.micro ×2 **15.18**, t4g.nano ×1 **3.07**, ALB with 1 LCU
+**22.27**, EBS gp3 124 GB without snapshots **9.92**, public IPv4 ×3 **10.95** — **$122.13/month** ($1,465.56/12 months).
+The remaining ≈ $5 of the hand estimate (snapshots, CloudWatch, ECR, S3, KMS, SNS) is usage-driven and was not entered,
+hence 122 vs ≈ 127. The estimate was not shared (no public link is created).
+
+![AWS Pricing Calculator estimate](evidence/screenshots/pricing-calculator.jpg)
 
 **Optimizations** (≥ 3):
 1. **Teardown between sessions** (already the operating model) — 24/7 → ~$5/month actual.
