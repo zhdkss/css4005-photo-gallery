@@ -68,16 +68,19 @@ set -euo pipefail
 export KUBECONFIG=/etc/rancher/k3s/k3s.yaml AWS_DEFAULT_REGION=__REGION__
 P=__PREFIX__
 param() { aws ssm get-parameter --with-decryption --name "/$P/$1" --query Parameter.Value --output text; }
+# The snap aws CLI writes nothing to a redirected file when started by the (snap) SSM agent,
+# yet exits 0 - so values go through a variable, and an empty value aborts the sync.
+put() { local v; v=$(param "$1"); [ -n "$v" ] || { echo "empty SSM value $1" >&2; exit 1; }; printf '%s' "$v" > "$2"; }
 umask 077
 D=$(mktemp -d); trap 'rm -rf "$D"' EXIT
-param app/secret_key > "$D/SECRET_KEY"
-param db/app_rw      > "$D/DB_PASSWORD"
+put app/secret_key "$D/SECRET_KEY"
+put db/app_rw      "$D/DB_PASSWORD"
 CH_PW=$(param clickhouse/analytics)
 python3 -c 'import sys,urllib.parse;print("clickhouse://analytics:"+urllib.parse.quote(sys.argv[1],safe="")+"@clickhouse.photo-gallery.svc.cluster.local:8123/gallery")' "$CH_PW" > "$D/CLICKHOUSE_URL"
 kubectl -n photo-gallery create secret generic photo-gallery-secrets \
   --from-file="$D/SECRET_KEY" --from-file="$D/DB_PASSWORD" --from-file="$D/CLICKHOUSE_URL" \
   --dry-run=client -o yaml | kubectl apply -f -
-param app/grafana_admin > "$D/admin-password"; echo -n admin > "$D/admin-user"
+put app/grafana_admin "$D/admin-password"; echo -n admin > "$D/admin-user"
 kubectl -n monitoring create secret generic grafana-admin \
   --from-file="$D/admin-user" --from-file="$D/admin-password" --dry-run=client -o yaml | kubectl apply -f -
 echo "secrets synced $(date -Is)"

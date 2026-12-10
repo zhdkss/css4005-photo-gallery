@@ -501,7 +501,16 @@ every template's latest user data was decoded and compared with all 10 SSM Secur
 `ALTER USER app_rw` on the primary → `aws ssm put-parameter --overwrite` → `sync-secrets` → rolling restart;
 Terraform ignores value changes so it does not revert the rotation. Other secrets: same pattern, every 90 days.
 
-> **EVIDENCE TODO (stretch)** — output of one rotation + app still ready.
+**Evidence — one live rotation** (third run, 2026-12-10 23:13–23:23 UTC, [rotation-app-rw.txt](evidence/rotation-app-rw.txt),
+probes [probe-rotation.csv](evidence/probe-rotation.csv) + [probe-rotation-finish.csv](evidence/probe-rotation-finish.csv)):
+`/ci-dias-abris-5261/db/app_rw` went from version 1 to 2, the primary held old + new password while the pods rolled,
+then `DISCARD OLD PASSWORD` left `app_rw` with one password and the pending parameter was deleted; `/readyz` stayed
+`{"ready":true,"checks":{"db":true,…}}` — **249 probes of `/readyz`, 0 failed**. The run also found a real bug: step 3
+failed the first time — the new pod crash-looped with an empty `SECRET_KEY`, because `sync-secrets.sh`, started through
+SSM Run Command, wrote 0-byte files (`aws … > file` with the snap CLI under the snap SSM agent exits 0 but writes nothing;
+the same script works from its systemd timer). The dual password is what kept the site up: the old pods went on serving
+with the old password. Fixed in [k3s-server.sh.tftpl](scripts/userdata/k3s-server.sh.tftpl) (value read into a variable,
+empty value aborts the sync before `kubectl apply`), installed live, and the rotation finished by hand from step 3.
 
 ## 9. Containers and CI/CD
 
@@ -559,6 +568,8 @@ AWS keys in GitHub. (Learner Lab fallback: the lab's short-lived session keys as
 | Live run 2 | bootstrap | MySQL VMs booted before the NAT forwarded traffic: `apt-get update` only warned, the exporter install failed, `set -e` stopped user data → **no hourly backup / snapshot timers, no lag metric** (site still green) | High | **fixed** `ab8bfc9`: wait for the mirror through the NAT before apt; running VMs repaired with [resume-mysql-bootstrap.sh](scripts/resume-mysql-bootstrap.sh); 19:00 backups + snapshots then ran ([bootstrap-nat-race.txt](evidence/bootstrap-nat-race.txt)) |
 | Live run 2 | metrics | mysqld-exporter `1045 Access denied`: go-ini cuts `#` as a comment before removing double quotes | Medium | **fixed** `ab8bfc9` (backtick-quoted value) |
 | Live run 2 | monitoring | Grafana 13 killed by its liveness probe in a loop (256 Mi limit, slow first start on t3.small) | Medium | **fixed** `ab8bfc9` (512 Mi, liveness delay 300 s) |
+| Live run 3 | rotation | `sync-secrets.sh` run through SSM wrote empty `SECRET_KEY`/`DB_PASSWORD` (snap `aws` → redirected file = 0 bytes, exit 0) → new pods crash-looped; dual password kept the old pods serving, 0 failed probes | High | **fixed** (values via a variable, empty value aborts) — §8 |
+| Live run 3 | image scan | local deploy blocked by Trivy: new glibc HIGH (CVE-2026-136270) in a cached `apt-get upgrade` layer | High | **fixed** — `deploy-local.sh` builds with `--pull`, `NO_CACHE=1` rebuilds the layer; rescan 0 HIGH/CRITICAL |
 
 ## 11. Infrastructure as Code
 

@@ -19,13 +19,17 @@ REGISTRY="$ACCOUNT.dkr.ecr.$REGION.amazonaws.com"
 IMAGE="$REGISTRY/$PREFIX/photo-gallery:$SHA"
 
 echo "== build $IMAGE"
-docker build -q -t "$IMAGE" . >/dev/null
+docker build -q --pull ${NO_CACHE:+--no-cache} -t "$IMAGE" . >/dev/null   # NO_CACHE=1 re-runs apt-get upgrade
 echo "== scan"
 MSYS_NO_PATHCONV=1 docker run --rm -v //var/run/docker.sock:/var/run/docker.sock "$TRIVY_IMAGE" image \
   --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --quiet "$IMAGE"
 echo "== push"
 aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY" >/dev/null
-docker push -q "$IMAGE"
+if aws ecr describe-images --repository-name "$PREFIX/photo-gallery" --image-ids imageTag="$SHA" >/dev/null 2>&1; then
+  echo "tag $SHA already in ECR (tags are immutable) - reusing it"
+else
+  docker push -q "$IMAGE"
+fi
 
 echo "== manifests -> s3://$PREFIX-photos/deploy/$SHA/"
 TMP=$(mktemp -d .deploy.XXXX); trap 'rm -rf "$TMP"' EXIT
