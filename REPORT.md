@@ -365,7 +365,8 @@ Events per minute follow the two k6 spikes (≈1 000–1 250/min at the peaks, 4
 **Bug found by comparing the two stores:** MySQL has 11 820 rows created in the k6 window but ClickHouse only 9 993 `create`
 events. The app logs (Logs Insights) show **1 830 × `failed to record event: ProgrammingError`** in the same window: the one
 `clickhouse_connect` client is shared by all request threads and by default opens a ClickHouse *session*, which refuses
-concurrent queries. Fixed with `autogenerate_session_id=False` in [app/analytics.py](app/analytics.py) + unit test. Analytics is
+concurrent queries. Fixed with `autogenerate_session_id=False` in [app/analytics.py](app/analytics.py) + unit test;
+re-check on the live platform after the deploy: **300 concurrent POSTs (30 parallel) → 300 `create` events, 0 insert errors**. Analytics is
 best-effort by design (an insert failure never fails the request), which is exactly why the loss was silent; an earlier
 development run had found the URL-decoding bug in the same client (`AUTHENTICATION_FAILED`, commit `fa08e67`).
 

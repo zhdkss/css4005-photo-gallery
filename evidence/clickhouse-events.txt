@@ -25,3 +25,9 @@ SQL> SELECT toStartOfMinute(ts) AS minute, count() AS events FROM gallery.events
 15. │ 2026-12-15 14:38:00 │     30 │
     └─────────────────────┴────────┘
 
+
+# Re-check after the fix (app 0685864 with autogenerate_session_id=False), 2026-12-15 16:30:36 UTC:
+$ seq 1 300 | xargs -P 30 -I{} curl -sk -X POST $URL/api/items -d '{"title":"concurrency-check {}"}'   -> 300 x 201
+SQL> SELECT count() FROM gallery.events WHERE action='create' AND ts >= '2026-12-15 16:30:36'
+300
+Logs Insights /ci-dias-abris-5261/k8s/app since 16:30:30: filter "failed to record event" | stats count()  -> 0 rows
