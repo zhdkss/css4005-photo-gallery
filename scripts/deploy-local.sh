@@ -24,9 +24,12 @@ echo "== scan"
 MSYS_NO_PATHCONV=1 docker run --rm -v //var/run/docker.sock:/var/run/docker.sock "$TRIVY_IMAGE" image \
   --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --quiet "$IMAGE"
 echo "== push"
-# Throw-away docker config: the Windows credential store rejects the long ECR token of an `aws login` session
-DOCKER_CONFIG=$(mktemp -d); export DOCKER_CONFIG; echo '{}' > "$DOCKER_CONFIG/config.json"
-aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY" >/dev/null
+# No `docker login`: the Windows credential store rejects the long ECR token of an `aws login` session.
+# A throw-away docker config hands the registry to the ECR credential helper (ships with Docker Desktop),
+# which signs with the current AWS credentials, exported to the environment for this script only.
+DOCKER_CONFIG=$(mktemp -d); export DOCKER_CONFIG
+printf '{"credHelpers":{"%s":"ecr-login"}}' "$REGISTRY" > "$DOCKER_CONFIG/config.json"
+eval "$(aws configure export-credentials --format env)"
 if aws ecr describe-images --repository-name "$PREFIX/photo-gallery" --image-ids imageTag="$SHA" >/dev/null 2>&1; then
   echo "tag $SHA already in ECR (tags are immutable) - reusing it"
 else
