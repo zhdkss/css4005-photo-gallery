@@ -9,7 +9,7 @@
     </style>
   </defs>
   <rect width="1240" height="860" fill="#ffffff"/>
-  <text x="20" y="28" font-size="18" class="t">ci-dias-abris-5261 — Photo Gallery platform (AWS us-east-1)</text>
+  <text x="20" y="28" font-size="18" class="t">ci-dias-abris-5261 — Photo Gallery platform (AWS ap-southeast-2, Sydney)</text>
   <text x="20" y="46" class="s">variant: VPC 10.80.0.0/16 · spiky · RPO 1 h · RTO 4 h · $25 cap · MySQL + ClickHouse · k3s-on-autoscaled-vms (variant managed-k8s-if-credits, ADR-0001) · HPA 60 % · alarms CPU 80 % / 5xx 5 per min</text>
 
   <!-- internet + users -->
@@ -18,14 +18,14 @@
   <rect x="20" y="110" width="900" height="730" rx="10" fill="#fafafa" stroke="#888" stroke-dasharray="6 4"/>
   <text x="32" y="130" class="t">VPC ci-dias-abris-5261-vpc 10.80.0.0/16</text>
   <!-- AZ columns -->
-  <rect x="40" y="140" width="420" height="690" rx="8" fill="none" stroke="#bbb"/><text x="52" y="158" class="t">AZ us-east-1a</text>
-  <rect x="480" y="140" width="420" height="690" rx="8" fill="none" stroke="#bbb"/><text x="492" y="158" class="t">AZ us-east-1b</text>
+  <rect x="40" y="140" width="420" height="690" rx="8" fill="none" stroke="#bbb"/><text x="52" y="158" class="t">AZ ap-southeast-2a</text>
+  <rect x="480" y="140" width="420" height="690" rx="8" fill="none" stroke="#bbb"/><text x="492" y="158" class="t">AZ ap-southeast-2b</text>
 
   <!-- public tier -->
   <rect x="55" y="168" width="390" height="120" class="box pub"/><text x="65" y="186" class="t">public 10.80.0.0/24</text>
   <rect x="495" y="168" width="390" height="120" class="box pub"/><text x="505" y="186" class="t">public 10.80.1.0/24</text>
   <rect x="300" y="196" width="340" height="44" class="box vm" fill="#dbeafe"/><text x="470" y="215" text-anchor="middle" class="t">ALB ci-dias-abris-5261-alb</text><text x="470" y="231" text-anchor="middle" class="s">443 (self-signed ACM cert) · 80→443 · health /readyz</text>
-  <rect x="70" y="248" width="200" height="32" class="box vm"/><text x="170" y="268" text-anchor="middle">NAT instance t4g.nano</text>
+  <rect x="70" y="248" width="200" height="32" class="box vm"/><text x="170" y="268" text-anchor="middle">NAT instance t4g.micro</text>
 
   <!-- app tier -->
   <rect x="55" y="300" width="390" height="250" class="box app"/><text x="65" y="318" class="t">app 10.80.10.0/24 (private)</text>
@@ -49,7 +49,7 @@
   <rect x="70" y="720" width="815" height="84" class="box vm" fill="#fffaf0"/>
   <text x="80" y="740" class="t">Backups (RPO 1 h, retention 7 d)</text>
   <text x="80" y="758" class="s">DLM policy: hourly EBS snapshots of both MySQL data volumes (tag Snapshot=ci-dias-abris-5261-mysql-data), keep 7 days</text>
-  <text x="80" y="776" class="s">mysqldump every hour → s3://ci-dias-abris-5261-photos/backups/mysql/ (lifecycle: expire after 7 days) · binlogs kept 7 days</text>
+  <text x="80" y="776" class="s">mysqldump every hour → s3://ci-dias-abris-5261-photos-syd/backups/mysql/ (lifecycle: expire after 7 days) · binlogs kept 7 days</text>
   <text x="80" y="794" class="s">Drills: restore-test.sh (fresh DB, timed vs RTO 4 h) · db-failover.sh (stop primary, promote replica, re-point Service)</text>
 
   <!-- arrows -->
@@ -64,7 +64,7 @@
 
   <!-- AWS services column -->
   <text x="940" y="130" class="t">Regional AWS services</text>
-  <rect x="940" y="140" width="280" height="62" class="box svc"/><text x="950" y="160" class="t">S3 ci-dias-abris-5261-photos</text><text x="950" y="176" class="s">items/ (presigned GET 300 s) · backups/ · deploy/</text><text x="950" y="192" class="s">versioning · lifecycle → IA/Glacier IR · BPA · SSE · TLS-only</text>
+  <rect x="940" y="140" width="280" height="62" class="box svc"/><text x="950" y="160" class="t">S3 ci-dias-abris-5261-photos-syd</text><text x="950" y="176" class="s">items/ (presigned GET 300 s) · backups/ · deploy/</text><text x="950" y="192" class="s">versioning · lifecycle → IA/Glacier IR · BPA · SSE · TLS-only</text>
   <rect x="940" y="210" width="280" height="44" class="box svc"/><text x="950" y="230" class="t">S3 ci-dias-abris-5261-logs</text><text x="950" y="246" class="s">ALB access logs (trace id = app request_id)</text>
   <rect x="940" y="262" width="280" height="44" class="box svc"/><text x="950" y="282" class="t">ECR ci-dias-abris-5261/photo-gallery</text><text x="950" y="298" class="s">immutable git-SHA tags · scan on push</text>
   <rect x="940" y="314" width="280" height="44" class="box svc"/><text x="950" y="334" class="t">SSM Parameter Store (SecureString)</text><text x="950" y="350" class="s">/ci-dias-abris-5261/db/* app/* k3s/* clickhouse/*</text>
@@ -72,7 +72,7 @@
   <rect x="940" y="418" width="280" height="62" class="box svc"/><text x="950" y="438" class="t">CloudWatch</text><text x="950" y="454" class="s">7 alarms · dashboard · Logs /ci-dias-abris-5261/*</text><text x="950" y="470" class="s">saved query: follow one request_id</text>
   <rect x="940" y="488" width="280" height="44" class="box svc"/><text x="950" y="508" class="t">SNS ci-dias-abris-5261-alerts</text><text x="950" y="524" class="s">e-mail · CloudWatch + Alertmanager + Budget $25</text>
   <rect x="940" y="540" width="280" height="44" class="box svc"/><text x="950" y="560" class="t">IAM</text><text x="950" y="576" class="s">node / db / nat roles · DLM role · GitHub OIDC CI role</text>
-  <rect x="940" y="592" width="280" height="44" class="box svc"/><text x="950" y="612" class="t">S3 ci-dias-abris-5261-tfstate</text><text x="950" y="628" class="s">Terraform state · versioned · KMS · lockfile</text>
+  <rect x="940" y="592" width="280" height="44" class="box svc"/><text x="950" y="612" class="t">S3 ci-dias-abris-5261-state</text><text x="950" y="628" class="s">Terraform state · versioned · KMS · lockfile</text>
   <rect x="940" y="652" width="280" height="152" class="box vm" fill="#f6f8fa"/><text x="950" y="672" class="t">GitHub Actions (ci.yml)</text>
   <text x="950" y="690" class="s">ruff → pytest (variant checks) → gitleaks</text>
   <text x="950" y="706" class="s">→ terraform fmt/validate/test → Trivy config</text>

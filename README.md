@@ -57,8 +57,8 @@ curl -sk "$(terraform -chdir=terraform/envs/prod output -raw app_url)/readyz"
 terraform -chdir=terraform/envs/prod destroy                                               # same day
 ```
 
-> **Cost:** about $0.18/hour while running, or about $127/month if left on 24/7, which is far
-> over the $25 cap. The operating model is build → collect evidence → destroy (REPORT §13).
+> **Cost:** about $0.21/hour in ap-southeast-2 while running, or about $156/month if left on 24/7, which is far
+> over the $25 cap. The platform runs only for the evaluation window and is destroyed after it (REPORT §13).
 
 ## Run the app locally
 

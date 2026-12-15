@@ -1,0 +1,13 @@
+# AWS Price List API (aws pricing get-products, endpoint us-east-1), region ap-southeast-2, On-Demand USD, 2026-12-15
+EC2 t3.small Linux shared  per hour: 0.0264000000
+EC2 t3.micro Linux shared  per hour: 0.0132000000
+EC2 t4g.micro Linux shared  per hour: 0.0106000000
+ALB APS2-LoadBalancerUsage per hour: 0.0252000000
+ALB APS2-LCUUsage per LCU-hour: 0.0080000000
+EBS APS2-EBS:VolumeUsage.gp3 per GB-month: 0.0960000000
+EBS APS2-EBS:SnapshotUsage per GB-month: 0.0550000000
+VPC APS2-PublicIPv4:InUseAddress per hour: 0.0050000000
+RDS db.t3.micro MySQL Multi-AZ per hour: 0.0520000000; gp2 Multi-AZ per GB-month: 0.2760000000
+
+# platform volumes (aws ec2 describe-volumes, tag Project=ci-dias-abris-5261): GB
+124

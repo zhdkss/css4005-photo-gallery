@@ -87,7 +87,7 @@ Seven ADRs in [docs/adr](docs/adr). Summary:
 
 ## 3. Networking
 
-**Subnet plan** (`terraform output subnet_plan`, [modules/network/main.tf](terraform/modules/network/main.tf)):
+**Subnet plan** (`terraform output subnet_plan` → [net-subnet-plan.txt](evidence/net-subnet-plan.txt), [modules/network/main.tf](terraform/modules/network/main.tf)):
 
 | Tier | Zone | CIDR | Route table / default route |
 |---|---|---|---|
@@ -100,7 +100,7 @@ Seven ADRs in [docs/adr](docs/adr). Summary:
 
 Only the ALB and the NAT instance have public IPs. No subnet outside the public tier maps public IPs.
 
-**Security groups** ([security_groups.tf](terraform/modules/security/security_groups.tf), `terraform output security_rule_table`). Sources are security-group references, not CIDRs:
+**Security groups** ([security_groups.tf](terraform/modules/security/security_groups.tf), `terraform output security_rule_table` → [net-security-rules.txt](evidence/net-security-rules.txt)). Sources are security-group references, not CIDRs:
 
 | SG | Rule | Source | Port | Why |
 |---|---|---|---|---|
@@ -207,14 +207,18 @@ read-only root FS, `drop: ALL`, seccomp `RuntimeDefault`).
 | Step | What | Probe through the ALB (`/api/items`) |
 |---|---|---|
 | rolling update `a01548b` → `893b930` | push to `main` → GitHub Actions [run 49573547296](https://github.com/zhdkss/css4005-photo-gallery/actions/runs/49573547296): OIDC role → ECR push → manifests to S3 → `deploy-app.sh` via SSM → `rollout status` → smoke test `/info` shows the new SHA | **150 requests, 0 failed, longest outage 0 s** |
-| rollback | `rollback` workflow (manual) → ROLLBACK_RESULT | ROLLBACK_PROBE |
+| rollback `893b930` → `a01548b` | `rollback` workflow, manual `workflow_dispatch` with `git_sha` ([run 49586258749](https://github.com/zhdkss/css4005-photo-gallery/actions/runs/49586258749)): OIDC → `deploy-app.sh a01548b…` via SSM → rollout OK → `/info` serves `a01548b` | **86 requests, 7 failed** — all 7 are client-side timeouts ~90 s *after* the rollout; none reached the ALB (its access log for that window has only `200`s served in ≤ 12 ms): packet loss on the path from my machine to Sydney, not the deploy |
+
+The next push (`c23fff1`) rolled forward through the same pipeline. Deploys use `maxUnavailable: 0, maxSurge: 1`, so a new pod
+must be Ready before an old one stops; if the new pods never pass readiness, `rollout status` fails the job (the old pods keep
+serving) and the `rollback` workflow is one click.
 
 **Node failure drill** ([node-drain.sh](scripts/drills/node-drain.sh)): cordon + drain one agent, pods
 reschedule onto the other zone, PDB keeps ≥1 ready, probe counts failures.
 
 **Evidence** ([drill-node-drain.txt](evidence/drill-node-drain.txt)): `ip-10-80-10-13` (ap-southeast-2a) cordoned and drained;
 its app pods, Traefik and the monitoring pods were evicted and rescheduled on `ip-10-80-11-230` (b);
-**probe: 69 requests, 0 failed, longest outage 0 s**; node uncordoned afterwards.
+**probe: 69 requests, 0 failed, longest outage 0 s** ([probe-node-drain.csv](evidence/probe-node-drain.csv)); node uncordoned afterwards.
 
 ## 5. Load balancing and auto scaling
 
@@ -473,18 +477,35 @@ because the course requires it and because it taught exactly what RDS hides.
 
 ## 8. Identity and secrets
 
-**Least-privilege roles** ([iam.tf](terraform/modules/security/iam.tf); full JSON: `terraform output least_privilege_policies`):
+**Least-privilege roles** ([iam.tf](terraform/modules/security/iam.tf); full JSON: `terraform output least_privilege_policies` → [iam-least-privilege.txt](evidence/iam-least-privilege.txt)):
 
 | Identity | Can access | Cannot |
 |---|---|---|
 | `ci-dias-abris-5261-role-node` (k3s server + agents) | SSM params `app/*`, `k3s/*`, `db/app_rw`, `clickhouse/analytics`; KMS decrypt **via SSM only**; pull **this** ECR repo; S3 `items/*` RW, `deploy/*`, `bootstrap/*` read; logs to `/ci-dias-abris-5261/*`; publish to the alerts topic | read `db/admin` or other DB passwords, touch `backups/`, any other bucket/repo |
 | `ci-dias-abris-5261-role-db` | SSM `db/*`, `clickhouse/*`; S3 `backups/*` only; `cloudwatch:PutMetricData` only in namespace `ci-dias-abris-5261/MySQL` | photos, ECR, other metric namespaces |
-| `ci-dias-abris-5261-role-nat` | SSM core only | everything else |
+| `ci-dias-abris-5261-role-nat` | SSM agent only | everything else |
 | `ci-dias-abris-5261-role-github-ci` (OIDC) | push to this ECR repo, `s3:PutObject` on `deploy/*`, `ssm:SendCommand` **only on instances tagged `Role=k3s-server`** with `AWS-RunShellScript` | read any secret, change infrastructure |
-| `ci-dias-abris-5261-role-dlm` | AWS managed DLM service role | — (not used in Learner Lab: DLM is denied there) |
+| `ci-dias-abris-5261-role-dlm` | AWS managed DLM service role (hourly snapshots) | — |
+| all three VM roles | `…-policy-ssm-agent`: Session Manager / Run Command channels (`ssm:UpdateInstanceInformation`, `ssmmessages:*Channel`, `ec2messages:*`) | `ssm:GetParameter` — deliberately **not** the managed `AmazonSSMManagedInstanceCore` (below) |
 
-Learner Lab: `use_lab_role = true` attaches `LabInstanceProfile`; the policies above are still rendered
-by Terraform and are the ones I **would** attach instead of LabRole.
+All of these are attached in this account (`use_lab_role = false`); the Learner Lab development runs used the lab's
+`LabInstanceProfile` instead, which is why the next check could only be done here.
+
+**Evidence — live deny tests** ([iam-denied.txt](evidence/iam-denied.txt), [iam-denied-before-fix.txt](evidence/iam-denied-before-fix.txt)):
+the AWS CLI run **on each VM with its own instance role** (SSM Run Command), 2026-12-15:
+
+| Role | Allowed (as designed) | Denied (`no identity-based policy allows …`) |
+|---|---|---|
+| node (k3s server) | `db/app_rw`, `app/secret_key`, list `items/` | `db/admin`, `db/repl`, list `backups/`, ALB log bucket (403), `ec2:DescribeInstances`, `iam:ListUsers` |
+| db (mysql-replica) | `db/backup`, list `backups/`, `PutMetricData` in `ci-dias-abris-5261/MySQL` | `app/secret_key`, `k3s/token`, list `items/`, `ecr:DescribeRepositories`, `PutMetricData` in another namespace |
+| nat | — | `k3s/token`, any S3 listing |
+
+**Finding:** the first run of this test (16:05 UTC) showed `db/admin` and `db/repl` **readable from the node role** and
+`app/secret_key` from the db role. Cause: the AWS-managed `AmazonSSMManagedInstanceCore` (attached for Session Manager)
+contains `ssm:GetParameter`/`GetParameters` on `"*"`, and the `aws/ssm` key decrypts for any principal of the account through
+SSM — so the path-scoped statements above were meaningless. Fixed in [iam.tf](terraform/modules/security/iam.tf): the managed policy
+is replaced by `…-policy-ssm-agent` with the same agent actions minus `GetParameter`; Session Manager and Run Command keep working
+(every check above went through them), and the re-run at 16:09 UTC shows the denials in the table.
 
 **Secrets** (SSM SecureString, `aws/ssm` KMS key, ADR-0005): `/ci-dias-abris-5261/db/{admin,app_rw,app_ro,repl,backup,exporter}`,
 `/clickhouse/analytics`, `/app/secret_key`, `/app/grafana_admin`, `/k3s/token`.
@@ -500,26 +521,28 @@ user data templates only contain SSM *paths*; outputs only list parameter *names
 (`secret_parameter_names`); the image has no `.env` (`.dockerignore`). Honest caveat: generated values
 **are in Terraform state** — the state bucket is private, versioned, SSE-encrypted and only my admin identity can read it.
 
-**Evidence (partial):** gitleaks green on [run 47489548412](https://github.com/zhdkss/css4005-photo-gallery/actions/runs/47489548412)
-(see §10). Launch-template user data, second run ([launch-template-userdata-check.txt](evidence/launch-template-userdata-check.txt)):
-every template's latest user data was decoded and compared with all 10 SSM SecureString values —
-**0 secret values in any of the 6 templates**; the MySQL/ClickHouse templates only contain the SSM paths
-(`/ci-dias-abris-5261/db/mysql`, `/ci-dias-abris-5261/db/clickhouse`) and `aws ssm get-parameter` calls.
+**Evidence:** gitleaks runs in every CI run (green in [run 49573547296](https://github.com/zhdkss/css4005-photo-gallery/actions/runs/49573547296);
+a blocked run is in §9/§10). Launch-template user data ([launch-template-userdata-check.txt](evidence/launch-template-userdata-check.txt),
+[check-userdata.py](scripts/check-userdata.py)): the latest version of all 6 templates decoded and compared with all 10 SSM
+SecureString values — **0 secret values in any template**; they only contain SSM paths and `aws ssm get-parameter` calls.
 
 **Rotation plan.** [scripts/rotate-app-rw.sh](scripts/rotate-app-rw.sh): generate a policy-compliant password →
 `ALTER USER app_rw` on the primary → `aws ssm put-parameter --overwrite` → `sync-secrets` → rolling restart;
 Terraform ignores value changes so it does not revert the rotation. Other secrets: same pattern, every 90 days.
 
-**Evidence — one live rotation** (third run, 2026-12-10 23:13–23:23 UTC, [rotation-app-rw.txt](evidence/rotation-app-rw.txt),
-probes [probe-rotation.csv](evidence/probe-rotation.csv) + [probe-rotation-finish.csv](evidence/probe-rotation-finish.csv)):
-`/ci-dias-abris-5261/db/app_rw` went from version 1 to 2, the primary held old + new password while the pods rolled,
-then `DISCARD OLD PASSWORD` left `app_rw` with one password and the pending parameter was deleted; `/readyz` stayed
-`{"ready":true,"checks":{"db":true,…}}` — **249 probes of `/readyz`, 0 failed**. The run also found a real bug: step 3
-failed the first time — the new pod crash-looped with an empty `SECRET_KEY`, because `sync-secrets.sh`, started through
-SSM Run Command, wrote 0-byte files (`aws … > file` with the snap CLI under the snap SSM agent exits 0 but writes nothing;
-the same script works from its systemd timer). The dual password is what kept the site up: the old pods went on serving
-with the old password. Fixed in [k3s-server.sh.tftpl](scripts/userdata/k3s-server.sh.tftpl) (value read into a variable,
-empty value aborts the sync before `kubectl apply`), installed live, and the rotation finished by hand from step 3.
+**Evidence — one live rotation** (2026-12-15 15:40–15:42 UTC, [rotation-app-rw.txt](evidence/rotation-app-rw.txt),
+probe [probe-rotation.csv](evidence/probe-rotation.csv)): `/ci-dias-abris-5261/db/app_rw` went from version 1 to 2; the primary
+held old + new password while the pods rolled (`maxUnavailable: 0`), then `DISCARD OLD PASSWORD` left `app_rw` with one password
+and the pending parameter was deleted (`ParameterNotFound`); `/readyz` stayed `{"ready":true,"checks":{"db":true,"storage":true}}` —
+**137 probes of `/readyz`, 0 failed**.
+
+The first attempt (15:29 UTC, [rotation-app-rw-attempt1.txt](evidence/rotation-app-rw-attempt1.txt)) stopped at step 2 with
+`ERROR 2002 Can't connect to local MySQL server`: **mysqld on the primary had just been OOM-killed** (`journalctl`: "A process of
+this unit has been killed by the OOM killer"; t3.micro = 909 MiB, no swap, mysqld at 500 MiB after the load test). systemd restarted
+it in 3 s, but `/readyz` failed for 30 s (14/108 probes). Fixed by 1 GiB swap with `vm.swappiness=10` in
+[mysql.sh.tftpl](scripts/userdata/mysql.sh.tftpl), installed live on both MySQL VMs, then the rotation above ran cleanly.
+A development run had also found that `sync-secrets.sh` started through SSM wrote 0-byte files (snap `aws` CLI under the snap SSM
+agent); the script now reads each value into a variable and aborts on an empty one.
 
 ## 9. Containers and CI/CD
 
@@ -538,18 +561,23 @@ with `apt-get upgrade` for current security fixes, non-root uid 10001, `HEALTHCH
 
 [rollback.yml](.github/workflows/rollback.yml): manual workflow — previous revision or a given SHA.
 
-**Evidence (partial):** green run [47489548412](https://github.com/zhdkss/css4005-photo-gallery/actions/runs/47489548412);
-blocked run (gitleaks) [47489136213](https://github.com/zhdkss/css4005-photo-gallery/actions/runs/47489136213).
-Screenshots: [ci-green-run.jpg](evidence/screenshots/ci-green-run.jpg) (run 47543686694, all jobs green, deploy
-skipped) and [ci-blocked-secret-scan.jpg](evidence/screenshots/ci-blocked-secret-scan.jpg) (run 47489136213, secret-scan
-failed, build and deploy never ran). The deploy job itself was not run from GitHub: in the Learner Lab the deploy
-steps were executed from my machine with the same commands (see §4), because no AWS session keys were stored in GitHub.
+**Evidence:** green run with OIDC deploy [49573547296](https://github.com/zhdkss/css4005-photo-gallery/actions/runs/49573547296)
+(push `893b930`: lint-test, secret-scan, iac → build-scan-push → deploy, 4 min); blocked run (gitleaks)
+[47489136213](https://github.com/zhdkss/css4005-photo-gallery/actions/runs/47489136213): secret-scan failed, build and deploy never ran;
+manual rollback [49586258749](https://github.com/zhdkss/css4005-photo-gallery/actions/runs/49586258749) (§4).
+Screenshots: [ci-green-run.jpg](evidence/screenshots/ci-green-run.jpg) (run 49559803506 on this account: all five jobs green including
+`deploy`) and [ci-blocked-secret-scan.jpg](evidence/screenshots/ci-blocked-secret-scan.jpg).
 
+![CI green run with deploy](evidence/screenshots/ci-green-run.jpg)
 ![CI blocked by secret-scan](evidence/screenshots/ci-blocked-secret-scan.jpg)
 
-**How CI authenticates:** GitHub OIDC → `sts:AssumeRoleWithWebIdentity` on `ci-dias-abris-5261-role-github-ci`,
-trust restricted to this repo's `main` branch / `production` environment, 1 h sessions. No long-lived
-AWS keys in GitHub. (Learner Lab fallback: the lab's short-lived session keys as GitHub Secrets.)
+**How CI authenticates:** GitHub OIDC → `sts:AssumeRoleWithWebIdentity` on `ci-dias-abris-5261-role-github-ci`
+(`Assuming role with OIDC … Authenticated as assumedRoleId …:GitHubActions` in [deploy-rollout.txt](evidence/deploy-rollout.txt)),
+trust restricted to this repo's `main` branch / `production` environment, 1 h sessions. No AWS keys are stored in GitHub —
+the repository only has the variables `AWS_ROLE_ARN` and `DEPLOY_ENABLED`. **Found on the first OIDC deploy:** AssumeRoleWithWebIdentity
+was denied; CloudTrail showed that GitHub now sends the `sub` with immutable IDs
+(`repo:zhdkss@148850279/css4005-photo-gallery@1484376600:ref:refs/heads/main`), so the trust policy accepts both forms
+(`github_repo_ids` in tfvars).
 
 ## 10. Security checks — findings table
 
@@ -562,23 +590,33 @@ AWS keys in GitHub. (Learner Lab fallback: the lab's short-lived session keys as
 | IaC scan | Trivy config | AWS-0136 "SNS topic not encrypted with a CMK" | HIGH | **accepted** — encrypted with the AWS-managed `alias/aws/sns`; topic only carries alarm text |
 | IaC scan | Trivy config | KSV-0109 "ConfigMap stores secrets" | HIGH | **false positive** — keys are `PASSWORD_MIN_LENGTH` / `PASSWORD_REQUIRE_SYMBOL`, policy values not secrets |
 | IaC scan | Trivy config | AWS-0107 / 0053 / 0104 (ALB public, 0.0.0.0/0 ingress, egress to internet) | HIGH/CRITICAL | **accepted, in `.trivyignore`** — a public web app needs a public ALB on 80/443; VM egress goes through NAT for updates |
-| Password policy | MySQL validate_password + app + `terraform test` + pytest | weak password rejected at all layers | — | pass (local `pytest`: 18 passed; `terraform test`: pass) |
+| Password policy | MySQL validate_password + app + `terraform test` + pytest | weak password rejected at all layers | — | pass (`pytest`: 20 passed; `terraform test`: pass) |
 | Network review | manual | DB has no public IP, SG source = node SG, NACL second layer, no port 22 | — | pass (§3) |
 | Storage review | manual | BPA on, versioning, TLS-only policy, presigned 300 s | — | pass (§6) |
-| IAM review | manual | per-role scoped ARNs; `*` only where the API has no resource-level permission (ECR auth, `GetCommandInvocation`, `PutMetricData` with namespace condition) | Low | accepted, documented in-line |
+| IAM review | manual + live deny tests (§8) | per-role scoped ARNs; `*` only where the API has no resource-level permission (ECR auth, `GetCommandInvocation`, `PutMetricData` with namespace condition, SSM agent channels) | Low | accepted, documented in-line |
 | TLS | manual | self-signed cert → browser warning; TLS 1.2+ policy, 80 → 443 | Medium | accepted (no domain, ADR-0004) |
-| Live run 2026-12-05 | restore drill | hourly dumps empty: unquoted `#` in option-file password | High | **fixed** `9f64682` |
-| Live run | deploy check | ClickHouse auth failed: URL-encoded password not decoded | Medium | **fixed** `fa08e67` + unit test |
-| Live run | SSM check | NAT bootstrap OOM-killed on t4g.nano → no egress for private VMs | High | **fixed** (swap before dnf) |
-| Live run | rollout | k3s server hung (2 GiB, no swap, ingress only there) → all targets unhealthy | High | **fixed** `7e29a49`, `1ce6f7a` (swap, taint, Traefik anti-affinity) |
-| Live run | zone drill | ASG AZRebalance killed the healthy node on zone restore → ~15 min outage | High | **fixed** `1ce6f7a` (AZRebalance suspended); **re-run: 209 probes, 0 failed** (§13) |
-| Live run | failover drill | `kctl.sh` lost argument quoting → EndpointSlice patch failed | Medium | **fixed** `5048932` |
-| Live run | metrics | mysqld-exporter `host=127.0.0.1` rejected with `skip_name_resolve` | Low | **fixed** (unix socket) |
-| Live run 2 | bootstrap | MySQL VMs booted before the NAT forwarded traffic: `apt-get update` only warned, the exporter install failed, `set -e` stopped user data → **no hourly backup / snapshot timers, no lag metric** (site still green) | High | **fixed** `ab8bfc9`: wait for the mirror through the NAT before apt; running VMs repaired with [resume-mysql-bootstrap.sh](scripts/resume-mysql-bootstrap.sh); 19:00 backups + snapshots then ran ([bootstrap-nat-race.txt](evidence/bootstrap-nat-race.txt)) |
-| Live run 2 | metrics | mysqld-exporter `1045 Access denied`: go-ini cuts `#` as a comment before removing double quotes | Medium | **fixed** `ab8bfc9` (backtick-quoted value) |
-| Live run 2 | monitoring | Grafana 13 killed by its liveness probe in a loop (256 Mi limit, slow first start on t3.small) | Medium | **fixed** `ab8bfc9` (512 Mi, liveness delay 300 s) |
-| Live run 3 | rotation | `sync-secrets.sh` run through SSM wrote empty `SECRET_KEY`/`DB_PASSWORD` (snap `aws` → redirected file = 0 bytes, exit 0) → new pods crash-looped; dual password kept the old pods serving, 0 failed probes | High | **fixed** (values via a variable, empty value aborts) — §8 |
-| Live run 3 | image scan | local deploy blocked by Trivy: new glibc HIGH (CVE-2026-136270) in a cached `apt-get upgrade` layer | High | **fixed** — `deploy-local.sh` builds with `--pull`, `NO_CACHE=1` rebuilds the layer; rescan 0 HIGH/CRITICAL |
+| Dev run 1 (Learner Lab) | restore drill | hourly dumps empty: unquoted `#` in option-file password | High | **fixed** `9f64682` |
+| Dev run 1 | deploy check | ClickHouse auth failed: URL-encoded password not decoded | Medium | **fixed** `fa08e67` + unit test |
+| Dev run 1 | SSM check | NAT bootstrap OOM-killed on t4g.nano → no egress for private VMs | High | **fixed** (swap before dnf) |
+| Dev run 1 | rollout | k3s server hung (2 GiB, no swap, ingress only there) → all targets unhealthy | High | **fixed** `7e29a49`, `1ce6f7a` (swap, taint, Traefik anti-affinity) |
+| Dev run 1 | zone drill | ASG AZRebalance killed the healthy node on zone restore → ~15 min outage | High | **fixed** `1ce6f7a` (AZRebalance suspended) |
+| Dev run 1 | failover drill | `kctl.sh` lost argument quoting → EndpointSlice patch failed | Medium | **fixed** `5048932` |
+| Dev run 1 | metrics | mysqld-exporter `host=127.0.0.1` rejected with `skip_name_resolve` | Low | **fixed** (unix socket) |
+| Dev run 2 | bootstrap | MySQL VMs booted before the NAT forwarded traffic: `apt-get update` only warned, the exporter install failed, `set -e` stopped user data → **no hourly backup / snapshot timers, no lag metric** (site still green) | High | **fixed** `ab8bfc9`: wait for the mirror through the NAT before apt; running VMs repaired with [resume-mysql-bootstrap.sh](scripts/resume-mysql-bootstrap.sh); 19:00 backups + snapshots then ran ([bootstrap-nat-race.txt](evidence/bootstrap-nat-race.txt)) |
+| Dev run 2 | metrics | mysqld-exporter `1045 Access denied`: go-ini cuts `#` as a comment before removing double quotes | Medium | **fixed** `ab8bfc9` (backtick-quoted value) |
+| Dev run 2 | monitoring | Grafana 13 killed by its liveness probe in a loop (256 Mi limit, slow first start on t3.small) | Medium | **fixed** `ab8bfc9` (512 Mi, liveness delay 300 s) |
+| Dev run 3 | rotation | `sync-secrets.sh` run through SSM wrote empty `SECRET_KEY`/`DB_PASSWORD` (snap `aws` → redirected file = 0 bytes, exit 0) → new pods crash-looped; dual password kept the old pods serving, 0 failed probes | High | **fixed** (values via a variable, empty value aborts) — §8 |
+| Dev run 3 | image scan | local deploy blocked by Trivy: new glibc HIGH (CVE-2026-136270) in a cached `apt-get upgrade` layer | High | **fixed** — `deploy-local.sh` builds with `--pull`, `NO_CACHE=1` rebuilds the layer; rescan 0 HIGH/CRITICAL |
+| Own account | IAM live test | `AmazonSSMManagedInstanceCore` allows `ssm:GetParameter` on `*` → node role could read `db/admin`, db role `app/secret_key` | **High** | **fixed** `c23fff1`: agent-only policy, re-test denies (§8) |
+| Own account | load test vs ClickHouse | shared `clickhouse_connect` client used a ClickHouse session → concurrent inserts `ProgrammingError`, 1 830 of ~11 800 events silently lost | Medium | **fixed** `c23fff1` (`autogenerate_session_id=False`) + unit test (§7) |
+| Own account | rotation | mysqld OOM-killed on t3.micro (909 MiB, no swap) → 30 s of failed `/readyz` | High | **fixed** `c23fff1` (1 GiB swap, `swappiness 10`) (§8) |
+| Own account | failback drill | after switching the primary back, pooled `app_rw` connections stayed on the now read-only node → writes HTTP 500 | Medium | **fixed** in [db-failback.sh](scripts/drills/db-failback.sh) (kill the stale connections) (§7) |
+| Own account | zone drill | both Traefik replicas on one node, no PDB → drain evicted both: 15 s of 502 | High | **fixed** `893b930`: Traefik PDB `minAvailable 1`; re-run 137 probes, 0 failed (§13) |
+| Own account | rollout | `topologySpreadConstraints` counted old pods during a rollout → every new pod landed in the other zone | Medium | **fixed** `893b930`: `matchLabelKeys: [pod-template-hash]` (app + Traefik) |
+| Own account | self-heal drill | account quota 16 On-Demand vCPU is full (14 platform + 2 DevOps project) → first ASG replacement `VcpuLimitExceeded`; ASG cannot scale out | Medium | **open / accepted**: retry succeeded; needs a Service Quotas increase before relying on node scale-out (§5) |
+| Own account | first apply | Free plan refuses `t4g.nano` (not Free-Tier eligible); S3 names taken by the dev account; `count` on an unknown ARN; ASG service-linked role not yet propagated | Low | **fixed**: `t4g.micro`, `bucket_suffix`, `local.ci_enabled`, re-apply |
+| Own account | first deploy | readiness `HeadBucket` has no `s3:prefix` → denied by the prefix-conditioned `ListBucket` → all pods unready (503) | High | **fixed** `e95942c`: readiness uses `ListObjectsV2 items/` |
+| Own account | CI | OIDC `sub` now carries immutable repo/owner IDs → AssumeRoleWithWebIdentity denied | High | **fixed**: trust accepts both forms (`github_repo_ids`) (§9) |
 
 ## 11. Infrastructure as Code
 
@@ -598,26 +636,23 @@ terraform/
     └── monitoring/       # SNS, log groups, alarms, dashboard, saved queries, budget
 ```
 
-State: S3 backend `ci-dias-abris-5261-tfstate` (versioning, SSE, Block Public Access, TLS-only policy),
-native S3 lock file (`use_lockfile = true`) — no DynamoDB table needed. CI runs `fmt -check`, `validate`
-and `terraform test` on every push.
+State: S3 backend `ci-dias-abris-5261-state` in ap-southeast-2 (versioning, SSE, Block Public Access, TLS-only policy;
+created by `terraform/bootstrap`), native S3 lock file (`use_lockfile = true`) — no DynamoDB table needed. CI runs `fmt -check`,
+`validate` and `terraform test` on every push.
 
-Local validation at writing time: `terraform fmt -check -recursive` ✓, `terraform validate` ✓,
-`terraform test` ✓, Trivy config 0 CRITICAL.
+**Reproducibility in this account.** The account was empty; `bootstrap` + `envs/prod` built the whole platform from code
+(**158 resources** in state, [terraform-state-count.txt](evidence/terraform-state-count.txt)). The first apply stopped on
+account-specific issues that were all fixed in code, not by clicking in the console: the Free plan refusing `t4g.nano`, S3 bucket
+names still owned by the development account (`bucket_suffix = "-syd"`), an `Invalid count argument` on the OIDC trust (count
+depended on an ARN unknown at plan time → `local.ci_enabled`), and the ASG's service-linked role not yet propagated on a fresh
+account (a re-run of `apply` succeeded: 4 added). Every later change in this report (Traefik PDB, IAM agent policy, MySQL swap)
+was applied with `terraform apply` as well, and a final `terraform plan` reports **"found no differences, so no changes are
+needed"** ([terraform-plan-no-drift.txt](evidence/terraform-plan-no-drift.txt)).
 
-**Reproducibility in the 2026-12-05 run.** The whole platform came up from code with `terraform apply`
-(bootstrap + prod); the first apply exposed Learner Lab restrictions and template bugs that were fixed in
-code (S3 bucket resource and DLM blocked by the lab's policies, DLM/SG description character sets, SGs on
-fixed-IP instances, NAT bootstrap OOM), after which `apply` converged without manual changes in AWS.
-Teardown: `terraform destroy` → **122 resources destroyed** (74 in the first run, which stopped on a local
-network timeout, then 48 after a `force-unlock` of the stale lock; 280 s + 79 s).
-**Timed cycle, second run** ([timed-apply-readyz.txt](evidence/timed-apply-readyz.txt)): from the empty state left by the
-first run's destroy, `terraform apply` 18:24:17 → 18:27:34 UTC (**3 min 16 s, 122 resources**), 3/3 k3s nodes Ready
-18:29:09, app deployed and **`/readyz` 200 at 18:30:27 — 6 min 10 s from apply to a serving site** (image build,
-scan and push not included). The closing `terraform destroy` 19:09:06 → 19:13:56 UTC: **122 destroyed in 4 min 49 s, in one pass**, then
-`lab-buckets.sh delete` and the 2 timer snapshots; afterwards 0 instances, volumes, snapshots, VPCs, load balancers,
-SSM parameters and ECR repos remain, only the state bucket ([teardown-run2.txt](evidence/teardown-run2.txt)).
-Full cycle: **apply → serving in ~6 min, destroy in ~5 min**.
+**Timed cycle** (development run, Learner Lab, [timed-apply-readyz.txt](evidence/timed-apply-readyz.txt)): `terraform apply` from an
+empty state **3 min 16 s (122 resources)**, 3/3 k3s nodes Ready after 4 min 52 s, **`/readyz` 200 6 min 10 s after the apply started**;
+`terraform destroy` **122 destroyed in 4 min 49 s, one pass** ([teardown-run2.txt](evidence/teardown-run2.txt)). The own-account
+platform is not torn down before the defense (§13), so this cycle was not repeated here.
 
 ## 12. Monitoring and logging
 
@@ -627,11 +662,11 @@ logs. Grafana (kube-prometheus-stack, dashboard as code
 [40-grafana-dashboard.yaml.tftpl](k8s/platform/40-grafana-dashboard.yaml.tftpl)): app RED (rate, errors,
 duration), pods + HPA replicas, node CPU/memory, MySQL (mysqld-exporter).
 
-**Screenshots, second run, during the k6 spiky test (18:45–19:00 UTC).** The AWS console cannot be opened by my
-browser automation, so the CloudWatch graphs are rendered by CloudWatch itself through the API
+**Screenshots, 2026-12-15 14:00–16:12 UTC** (k6 test 14:24–14:38, self-heal 14:41, DB failover 15:46, failback 15:49–15:55,
+alarm drill 16:00–16:09). The CloudWatch graphs are rendered by CloudWatch itself through the API
 ([scripts/cw-snapshot.py](scripts/cw-snapshot.py), `GetMetricWidgetImage` with each widget's own definition from
-the dashboard); Grafana was opened through an SSM port-forward ([scripts/grafana-tunnel.sh](scripts/grafana-tunnel.sh),
-Grafana stays a ClusterIP service with a read-only anonymous view).
+the dashboard), so they can be regenerated from the command line; Grafana is reached through an SSM port-forward
+([scripts/grafana-tunnel.sh](scripts/grafana-tunnel.sh) — it stays a ClusterIP service with a read-only anonymous view).
 
 | CloudWatch dashboard `ci-dias-abris-5261-platform` | |
 |---|---|
@@ -639,20 +674,24 @@ Grafana stays a ClusterIP service with a read-only anonymous view).
 | ![Agent CPU and nodes](evidence/screenshots/cw-k3s-agents-cpu-alarm-80-and-node-count.png) | ![Targets](evidence/screenshots/cw-healthy-unhealthy-targets.png) |
 | ![Replica lag](evidence/screenshots/cw-mysql-replica-lag-s.png) | ![Data disk](evidence/screenshots/cw-mysql-data-disk-used.png) |
 
-Each alarm drawn with its threshold: [5xx > 5/min](evidence/screenshots/cw-alarm-5xx-above-5-per-min.png) (the single
-orange point at 18:49 is the one failed k6 request), [CPU > 80 %](evidence/screenshots/cw-alarm-k8s-nodes-cpu-above-80.png),
+Each alarm drawn with its threshold: [5xx > 5/min](evidence/screenshots/cw-alarm-5xx-above-5-per-min.png),
+[CPU > 80 %](evidence/screenshots/cw-alarm-k8s-nodes-cpu-above-80.png),
 [unhealthy targets](evidence/screenshots/cw-alarm-unhealthy-targets.png), [p95 > 1 s](evidence/screenshots/cw-alarm-p95-latency-above-1s.png),
 [replica lag](evidence/screenshots/cw-alarm-mysql-replica-lag.png), data disk [primary](evidence/screenshots/cw-alarm-mysql-primary-data-disk-above-80.png) /
-[replica](evidence/screenshots/cw-alarm-mysql-replica-data-disk-above-80.png).
+[replica](evidence/screenshots/cw-alarm-mysql-replica-data-disk-above-80.png). Reading them: the request graph shows the two k6 spikes
+(≈12 000 and ≈15 000 requests/min); unhealthy targets rise at 14:42 (killed agent), 15:47 (DB failover: readiness fails) and
+16:01–16:05 (alarm drill); the replica-lag graph jumps to the 99 999 "replication stopped" sentinel for ~2 min while the failback
+rebuilt replication (15:53–15:55) — shorter than the lag alarm's evaluation window, so that alarm stayed `OK`.
 
-Grafana dashboard `ci-dias-abris-5261 photo-gallery platform` (UTC):
+Grafana dashboard `ci-dias-abris-5261 photo-gallery platform`, captured during the second spike (browser time UTC+5):
 
 ![Grafana: rate, errors, latency, HPA](evidence/screenshots/grafana-1-rate-latency-hpa.jpg)
 ![Grafana: pods, nodes](evidence/screenshots/grafana-2-pods-nodes.jpg)
 ![Grafana: MySQL](evidence/screenshots/grafana-3-mysql.jpg)
 
-The "5xx error ratio" panel shows *No data* because there were no 5xx series in the window; the HPA panel shows
-2 → 8 replicas within a minute of each spike (the dip at 18:55 is the scale-down window between spikes).
+The "5xx error ratio" panel shows *No data* because there were no 5xx series in the window; p95 inside the platform stays below
+100 ms during both spikes; HPA 2 → 8 within a minute of each spike (the dip to 4 is the scale-down window between spikes); node
+CPU peaks at ≈ 44 %; MySQL connections on the primary 5 → 37, replica lag 0.
 
 **Alerts** (all → SNS `ci-dias-abris-5261-alerts` → e-mail):
 
@@ -666,64 +705,65 @@ The "5xx error ratio" panel shows *No data* because there were no 5xx series in 
 | `…-mysql-{primary,replica}-data-disk-above-80` | data volume > 80 % |
 | Budget `…-monthly-25usd` | 50 / 80 / 100 % actual, 100 % forecast |
 
-**Evidence** ([alarm-drill.txt](evidence/alarm-drill.txt), [alarms.txt](evidence/alarms.txt)): app scaled to 0 at 21:22, traffic sent:
+**Evidence** ([alarm-drill.txt](evidence/alarm-drill.txt), [alarm-drill.sh](scripts/drills/alarm-drill.sh), [alarms.txt](evidence/alarms.txt)):
+app scaled to 0 at 16:00 UTC, traffic sent:
 
 ```
-21:23:53  ci-dias-abris-5261-5xx-above-5-per-min   OK -> ALARM
-21:24:43  ci-dias-abris-5261-unhealthy-targets     OK -> ALARM
-          (scaled back to 2 replicas)
-21:28:43  ci-dias-abris-5261-unhealthy-targets     ALARM -> OK
-21:29:53  ci-dias-abris-5261-5xx-above-5-per-min   ALARM -> OK
+16:04:23  ci-dias-abris-5261-5xx-above-5-per-min   OK -> ALARM    (18 target 5xx in one minute)
+16:05:22  ci-dias-abris-5261-unhealthy-targets     OK -> ALARM    (2 unhealthy targets, 2 periods)
+          (scaled back to 2 replicas, rollout OK)
+16:08:23  ci-dias-abris-5261-5xx-above-5-per-min   ALARM -> OK
+16:09:22  ci-dias-abris-5261-unhealthy-targets     ALARM -> OK
 ```
-Both alarms had already fired once for real during the DB failover (21:18–21:20). The SNS topic had **no
-subscription** in this run (`TF_VAR_alert_email` was not set), so no e-mail was received — **TODO** set it and
-show the e-mail.
+The 5xx alarm had already fired for real during the DB failover (15:50 → OK 15:51). The SNS topic has **no subscription**:
+the alert e-mail address is a personal one and was deliberately not put into Terraform for this public repository
+(`TF_VAR_alert_email` unset); the alarm and budget actions are wired to the topic, so subscribing an address is one variable.
 
 **Centralized logs.** Fluent Bit DaemonSet → `/ci-dias-abris-5261/k8s/app` (JSON, enriched with pod/node);
 CloudWatch agent on the MySQL VMs → `/ci-dias-abris-5261/db/mysql` (error + slow log); ALB access logs → bucket `ci-dias-abris-5261-logs`.
 The app uses the ALB's `X-Amzn-Trace-Id` as `request_id` and returns it in `x-request-id`, so one request can
 be followed from the ALB log to the pod log. Saved query `ci-dias-abris-5261/follow-one-request_id`.
 
-**Evidence** ([trace-request.txt](evidence/trace-request.txt), client IP redacted): `x-request-id: Root=1-6b142eb2-607c971f3bc2c3b91432430d`
-appears in the ALB access log line (`HEAD /api/items`, target `10.80.10.171:30080`, 405) and in the app log
-in CloudWatch Logs Insights (`request_id`, `status 405`, `duration_ms 0.4`, pod `photo-gallery-756f67b96b-65d2j`
-on `ip-10-80-11-170`).
+**Evidence** ([trace-request.txt](evidence/trace-request.txt), client IP redacted): `x-request-id: Root=1-6b2154a3-2a969cd2168eecf42b22e057`
+(GET `/api/items?limit=1`, 14:54:27 UTC) appears in the ALB access log line (target `10.80.11.230:30080`, `200`, target processing
+8 ms) and in the app log in CloudWatch Logs Insights (`request_id`, `status 200`, `duration_ms 5.4`, pod `photo-gallery-c6bc5c59f-zzls8`
+on `ip-10-80-11-230`).
 
 ## 13. High availability, Well-Architected and cost
 
-**Zone-failure drill** ([zone-failure.sh](scripts/drills/zone-failure.sh) `us-east-1b`): cordon + drain every agent in
+**Zone-failure drill** ([zone-failure.sh](scripts/drills/zone-failure.sh) `ap-southeast-2b`): cordon + drain every agent in
 the zone, remove the zone's subnet from the agent ASG (no new node lands there), probe the site the
 whole time, then restore. Traffic continues from AZ a.
 
-**Evidence** ([drill-zone-failure.txt](evidence/drill-zone-failure.txt)) — this drill did **not** go well, and it is reported as it happened:
+**First run** ([drill-zone-failure-run1.txt](evidence/drill-zone-failure-run1.txt), [probe-zone-ap-southeast-2b-run1.csv](evidence/probe-zone-ap-southeast-2b-run1.csv)), 15:00 UTC:
+**138 probes, 7 failed, longest outage 15.3 s** (HTTP 502). After the earlier drills both app pods *and both Traefik pods* were on the
+single 2b agent; Traefik had no PodDisruptionBudget, so the drain evicted both Traefik replicas at once and the ALB had nowhere to
+send requests until the new ones were ready. Re-balancing with a rollout then showed the second problem: every new pod landed in
+the *other* zone again, because `topologySpreadConstraints` counted the old pods of the same Deployment. Fixes (`893b930`):
+Traefik `podDisruptionBudget: minAvailable 1`, and `matchLabelKeys: [pod-template-hash]` on the spread constraints of the app and
+Traefik — the next CI rollout put one app pod in each zone and Traefik is now spread 1 + 1.
 
-- us-east-1b drained in 154 s; the drain of the last app pod waited on the PDB until the script's timeout;
-  during the drill **probe: 189 requests, 36 failed, longest outage 8.6 s**.
-- On restore, re-adding us-east-1b triggered ASG **AZRebalance**, which terminated the healthy us-east-1a
-  agent holding the last ready app pod and both Traefik pods. The evicted monitoring pods had landed on the
-  2 GiB server, which hung, so the new agents could not join: **`/readyz` 502 from ~20:56 to 21:11:32 (~15 min)**.
-- Recovery: server rebooted, tainted `NoSchedule`, agents joined, site back.
-- Fixes (commit `1ce6f7a`): `suspended_processes = ["AZRebalance"]` on the agent ASG; server taint + Prometheus
-  toleration so evicted pods can no longer overload the control plane.
-
-**Re-run with the fixes** (second session, 2026-12-05 18:30 UTC, [drill-zone-failure.txt](evidence/drill-zone-failure.txt),
-[probe-zone-us-east-1b.csv](evidence/probe-zone-us-east-1b.csv); the first run is kept as `*-run1.*`):
+**Re-run with the fixes** ([drill-zone-failure.txt](evidence/drill-zone-failure.txt), [probe-zone-ap-southeast-2b.csv](evidence/probe-zone-ap-southeast-2b.csv)), 15:25 UTC:
 
 ```
-== zone us-east-1b drained in 62 s        (app pod, Traefik and Grafana evicted to us-east-1a)
-== during: ip-10-80-11-69 Ready,SchedulingDisabled; 2/2 app pods Running on ip-10-80-10-220; HPA 2/2
-probe: 209 requests, 0 failed, longest outage 0s
-== restore: subnet re-added to the ASG, node uncordoned — no instance terminated, 3/3 nodes Ready
+before: app pods on ip-10-80-11-230 (2b) and ip-10-80-10-13 (2a); Traefik 1 + 1
+== zone ap-southeast-2b drained in 75 s   (app pod, Traefik and monitoring pods evicted to 2a, one at a time)
+== during: ip-10-80-11-230 Ready,SchedulingDisabled; 2/2 app pods Running on ip-10-80-10-13; HPA 2/2
+probe: 137 requests, 0 failed, longest outage 0s
+== restore: subnet re-added to the ASG, node uncordoned — no instance terminated (AZRebalance suspended)
 ```
 
-Known limit (stated honestly): losing **us-east-1a** would also take the k3s server, the NAT instance and
+A development run had found the opposite failure on restore: re-adding the zone triggered ASG **AZRebalance**, which terminated
+the healthy node in the other zone (~15 min outage); `suspended_processes = ["AZRebalance"]` has been on the agent ASG since then.
+
+Known limit (stated honestly): losing **ap-southeast-2a** would also take the k3s server, the NAT instance and
 the MySQL primary — the running pods keep serving from AZ b, but the DB needs the failover drill
-(minutes, within RTO) and private egress stops until the NAT is recreated by `terraform apply`.
+(72 s measured, within RTO) and private egress stops until the NAT is recreated by `terraform apply`.
 
 **Well-Architected review**
 
 - **Operational excellence.** Everything is code (Terraform, manifests, user data, dashboards); deploys
-  are pipeline-only with automatic rollback on failed readiness; runbook + drill scripts make operations
+  are pipeline-only, a deploy that never gets Ready fails the pipeline while the old pods keep serving, rollback is one workflow; runbook + drill scripts make operations
   repeatable. Gap: no automated DB failover.
 - **Security.** Private subnets for nodes and DB, SG-to-SG references + DB NACL, no SSH, IMDSv2, SSM secrets
   with per-role paths, OIDC CI without stored keys, encrypted EBS/S3/SNS, non-root read-only containers,
@@ -734,63 +774,56 @@ the MySQL primary — the running pods keep serving from AZ b, but the DB needs 
 - **Performance efficiency.** Burstable t3 instances suit spiky load; fast HPA scale-up, slower scale-down;
   S3 gateway endpoint for large objects; presigned URLs so photo bytes bypass the pods.
 - **Cost optimization.** k3s instead of EKS (−$73/mo), NAT instance instead of NAT GW (−$63/mo for two),
-  SSM instead of Secrets Manager, lifecycle tiering, 7-day retention, budget alerts, build-test-destroy routine.
+  SSM instead of Secrets Manager, lifecycle tiering, 7-day retention, AWS Budget with alerts, the platform runs only for the
+  evaluation window.
 - **Sustainability.** Small right-sized instances, Graviton NAT, scale-in to minimum after spikes, data expired by
   lifecycle; the platform runs only while it is being evaluated.
 
-**Cost estimate** (us-east-1 on-demand, 730 h; $/h is per row, i.e. quantity × unit price; checked in the AWS Pricing Calculator below):
+**Cost estimate** (ap-southeast-2 On-Demand, 730 h; $/h is per row, i.e. quantity × unit price; unit prices from the AWS Price
+List API, [pricing-ap-southeast-2.txt](evidence/pricing-ap-southeast-2.txt)):
 
 | Item | Qty | $/h | $/month |
 |---|---|---|---|
-| t3.small (k3s server, 2 agents, ClickHouse) | 4 | 0.0832 | 60.74 |
-| t3.micro (MySQL primary + replica) | 2 | 0.0208 | 15.18 |
-| t4g.nano (NAT) | 1 | 0.0042 | 3.07 |
-| ALB (hours + ~1 LCU) | 1 | 0.0305 | 22.27 |
-| Public IPv4 (ALB ×2, NAT ×1) | 3 | 0.0150 | 10.95 |
-| EBS gp3 ≈ 124 GB (roots + data) | — | 0.0136 | 9.92 |
-| Snapshots, CloudWatch logs, ECR, S3, KMS, SNS | — | ~0.007 | ~5 |
-| **Total** | | **≈ 0.18** | **≈ 127** |
+| t3.small (k3s server, 2 agents, ClickHouse) — $0.0264 | 4 | 0.1056 | 77.09 |
+| t3.micro (MySQL primary + replica) — $0.0132 | 2 | 0.0264 | 19.27 |
+| t4g.micro (NAT) — $0.0106 | 1 | 0.0106 | 7.74 |
+| ALB ($0.0252/h + ~1 LCU × $0.008) | 1 | 0.0332 | 24.24 |
+| Public IPv4 (ALB ×2, NAT ×1) — $0.005 | 3 | 0.0150 | 10.95 |
+| EBS gp3 124 GB (roots + data, `describe-volumes`) — $0.096/GB-mo | — | 0.0163 | 11.90 |
+| Snapshots, CloudWatch logs/metrics, ECR, S3, KMS, SNS | — | ~0.007 | ~5 |
+| **Total** | | **≈ 0.214** | **≈ 156** |
 
-24/7 the platform costs **≈ $127/month — five times the $25 cap**. The design therefore follows
-"build → collect evidence → destroy": ≈ $0.18/h means a 6-hour evidence session ≈ $1.10, and the
-whole project (≈ 4 sessions) stays far below $25.
+24/7 the platform would cost **≈ $156/month — six times the $25 cap** (Sydney is ~25 % dearer than us-east-1, where the
+same table gives ≈ $127). The operating model is therefore "run only while it is evaluated": deployed 2026-12-15 13:38 UTC, kept
+up for the defense, destroyed after it on 2026-12-18 — ≈ 69 h × $0.214 ≈ **$15**, inside the $25 budget; the account's
+promotional credits pay for it. The `ci-dias-abris-5261-monthly-25usd` budget (50/80/100 % actual, 100 % forecast → SNS) watches
+the real figure.
 
-**Actual spend** ([cost-explorer.txt](evidence/cost-explorer.txt), `aws ce get-cost-and-usage`, 2026-12-01 … 12-05):
-**$0.00 recorded month to date, forecast for the rest of the month $0.08** — Cost Explorer lags by up to 24 h,
-so the two 2026-12-05 sessions are not in it yet; the Learner Lab panel showed "Used $0 of $50" at the start of the
-second session. The Budgets resource is disabled in lab mode (`enable_budget = !use_lab_role`), so there is no
-`…-monthly-25usd` budget to show in this account.
+**Actual spend** ([cost-explorer.txt](evidence/cost-explorer.txt)): AWS Budget `ci-dias-abris-5261-monthly-25usd`, limit 25 USD,
+4 notifications to SNS; Cost Explorer showed **$0.00** for December on 2026-12-15 16:19 UTC and could not forecast yet
+(`DataUnavailableException: Insufficient amount of historical data` — a new account; Cost Explorer lags up to 24 h).
 
-**AWS Pricing Calculator** ([pricing-calculator.jpg](evidence/screenshots/pricing-calculator.jpg), 2026-12-09, us-east-1,
-On-Demand, 100 % utilisation): the six priced rows of the table above were entered one by one and the calculator returns
-exactly the same figures — EC2 t3.small ×4 **60.74**, t3.micro ×2 **15.18**, t4g.nano ×1 **3.07**, ALB with 1 LCU
-**22.27**, EBS gp3 124 GB without snapshots **9.92**, public IPv4 ×3 **10.95** — **$122.13/month** ($1,465.56/12 months).
-The remaining ≈ $5 of the hand estimate (snapshots, CloudWatch, ECR, S3, KMS, SNS) is usage-driven and was not entered,
-hence 122 vs ≈ 127. The estimate was not shared (no public link is created).
+**AWS Pricing Calculator** ([pricing-calculator.jpg](evidence/screenshots/pricing-calculator.jpg), done on 2026-12-09 for the
+development region **us-east-1**): the six priced rows of the us-east-1 version of this table were entered one by one and the
+calculator returned exactly the same figures (t3.small ×4 60.74, t3.micro ×2 15.18, t4g.nano 3.07, ALB 22.27, EBS 124 GB 9.92,
+IPv4 ×3 10.95 — **$122.13/month**), which validates the method used for the Sydney table above.
 
-![AWS Pricing Calculator estimate](evidence/screenshots/pricing-calculator.jpg)
+![AWS Pricing Calculator estimate (us-east-1)](evidence/screenshots/pricing-calculator.jpg)
 
 **Optimizations** (≥ 3):
-1. **Teardown between sessions** (already the operating model) — 24/7 → ~$5/month actual.
-2. **Merge ClickHouse onto the replica VM** (or run it as a pod with a PVC): −$15/mo.
-3. **Compute Savings Plan / Spot for agents** (agents are stateless, ASG replaces them): Spot ≈ −60 % on agents, −$18/mo.
+1. **Run only while evaluated / teardown between sessions** (the operating model) — 24/7 ≈ $156 → ≈ $15 for this project.
+2. **Merge ClickHouse onto the replica VM** (or run it as a pod with a PVC): −$19/mo.
+3. **Compute Savings Plan / Spot for agents** (agents are stateless, ASG replaces them): Spot ≈ −60 % on agents, −$23/mo.
 4. **Drop the second ALB-AZ public IPv4 / use IPv6-only egress where possible** and shut down the NAT outside sessions.
 5. **Graviton (t4g) for all nodes** — ~20 % cheaper per vCPU (needs an arm64 image build in CI).
 
-**Teardown proof**
+**Teardown**
 
-**Evidence** ([teardown.txt](evidence/teardown.txt)), 2026-12-05 21:31–21:45:
-
-```
-terraform destroy: 74 destroyed, then network timeout on the ACM call; retry after force-unlock:
-Destroy complete! Resources: 48 destroyed.          terraform state list: 0 resources
-scripts/lab-buckets.sh delete -> deleted s3://ci-dias-abris-5261-photos, s3://ci-dias-abris-5261-logs
-vm-timer snapshots deleted (4) -> snapshots tagged Project: 0
-volumes 0, VPC 10.80.0.0/16 0, security groups 0, load balancers 0, SSM parameters 0, ECR repos 0
-buckets left: ci-dias-abris-5261-tfstate (empty state, kept for the next session)
-```
-`resourcegroupstaggingapi get-resources` still listed the terminated instances/volumes for a while after
-deletion (the tagging API is eventually consistent); the direct `describe-*` calls above are the proof.
+This account's platform stays up until the defense (2026-12-18) and is destroyed right after it:
+`terraform -chdir=terraform/envs/prod destroy`, then the state bucket (`terraform/bootstrap`). That the code tears everything down
+cleanly was proven in the development account ([teardown-run2.txt](evidence/teardown-run2.txt)): **122 resources destroyed in one
+pass (4 min 49 s)**, afterwards 0 instances, volumes, snapshots, VPCs, load balancers, SSM parameters and ECR repositories; the
+direct `describe-*` calls are the proof, because the tagging API lists deleted resources for a while.
 
 ## 14. Reflection
 
@@ -802,16 +835,17 @@ deletion (the tagging API is eventually consistent); the direct `describe-*` cal
   EndpointSlice patched by the drill script, and host masks matching the app subnets (pod traffic is SNATed to the node IP).
 - **Other candidates:** keeping the platform under the $25 cap (k3s + NAT instance + teardown), deploying from
   GitHub to a private cluster without opening the API (SSM Run Command).
-- **What actually broke in the live run (2026-12-05), for you to describe:** lab SCP blocking the S3 bucket
-  resource and DLM, the NAT instance running out of memory, the 2 GiB k3s server hanging, empty backups
-  caused by `#` in a password, the ClickHouse URL encoding, and the zone drill outage caused by AZRebalance
-  (see the findings table in §10 and the evidence sections). In the second run: the zone drill re-run with
-  0 failed probes, the MySQL VMs that booted before the NAT and silently skipped their backup timers (the
-  site was green — only a "no data" graph showed it), the same `#` breaking the exporter in a different
-  parser, and Grafana killed by its own liveness probe.
+- **What actually broke, for you to describe** (findings table §10): in the development runs — the NAT instance out of memory,
+  the 2 GiB k3s server hanging, empty backups caused by `#` in a password, the ClickHouse URL encoding, the AZRebalance outage,
+  VMs that booted before the NAT and silently skipped their backup timers. In this account — the managed SSM policy that quietly
+  let every VM read every secret (only a live deny test showed it), 1 830 analytics events lost under load without a single
+  failed request, the MySQL OOM kill in the middle of a password rotation, the zone drill that failed because of two
+  missing lines (Traefik PDB, `matchLabelKeys`), stale DB connections after failback, and an account vCPU quota that is
+  smaller than the ASG's maximum.
 - **Next time:** automate DB failover (Orchestrator or a small controller), a real domain + ACM cert,
   HA k3s control plane (3 servers with embedded etcd), Spot agents, arm64 images.
 - **Sources and tools:** course materials and the template repo; AWS, Terraform, k3s, kube-prometheus-stack,
   Fluent Bit and MySQL documentation; Trivy, gitleaks, k6. **AI assistant:** Claude Code (Anthropic) was used
-  to scaffold Terraform modules, manifests, scripts and this report's structure; **TODO: describe what you
-  reviewed, changed and verified yourself, and what you deployed and measured.**
+  to scaffold Terraform modules, manifests, scripts and this report's structure, and to run commands in my
+  terminal (apply, deploys, drills, evidence collection); **TODO: describe in your own words what you
+  reviewed, changed, decided and verified yourself.**

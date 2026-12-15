@@ -8,16 +8,17 @@ target length of each part in the final video; long waits (apply, destroy) happe
 
 Git Bash in the repository root, Docker Desktop running, AWS Session Manager plugin installed.
 
-1. Learner Lab → **Start Lab** → wait for the green dot → **AWS Details → AWS CLI → Show** → paste the block
-   into `~/.aws/credentials` (new keys every session).
-2. Shell:
+1. Sign in: `aws login --profile final` (approve in the browser), then:
    ```bash
-   export AWS_DEFAULT_REGION=us-east-1 PYTHONUTF8=1 MSYS_NO_PATHCONV=1
+   export AWS_PROFILE=final AWS_DEFAULT_REGION=ap-southeast-2 PYTHONUTF8=1 MSYS_NO_PATHCONV=1
    aws sts get-caller-identity --query Account --output text
    ```
-3. Platform and app (apply ≈ 3 min, nodes ≈ 2 min, deploy ≈ 3 min):
+2. The platform is already running until the defense. Check it (skip step 3 if all is green):
    ```bash
-   scripts/lab-buckets.sh create
+   scripts/kctl.sh get nodes; curl -sk "$(scripts/alb-url.sh)/readyz"
+   ```
+3. Only if it was destroyed — platform and app (apply ≈ 4 min, nodes ≈ 2 min, deploy ≈ 3 min):
+   ```bash
    terraform -chdir=terraform/envs/prod apply -auto-approve
    scripts/kctl.sh get nodes                       # repeat until 3 x Ready
    scripts/deploy-local.sh                         # ends with /info showing your name
@@ -113,8 +114,7 @@ run that secret-scan blocked.
 
 ### 9. Teardown — 9:15–10:00
 ```bash
-terraform -chdir=terraform/envs/prod destroy -auto-approve      # cut the wait (~5 min)
-scripts/lab-buckets.sh delete
+terraform -chdir=terraform/envs/prod destroy -auto-approve      # cut the wait (~5 min) — only after the defense
 aws ec2 describe-instances --filters Name=tag:Project,Values=ci-dias-abris-5261 \
   Name=instance-state-name,Values=pending,running --query 'length(Reservations)'   # 0
 ```
@@ -122,6 +122,6 @@ aws ec2 describe-instances --filters Name=tag:Project,Values=ci-dias-abris-5261 
 > stays under the $25 budget."
 
 ## After recording
-- Delete the timer snapshots: `aws ec2 describe-snapshots --owner-ids self --filters Name=tag:SnapshotCreator,Values=vm-timer --query 'Snapshots[].SnapshotId' --output text`, then `aws ec2 delete-snapshot --snapshot-id <id>` for each.
 - Upload the video (unlisted YouTube / Google Drive with link access) and put the link on the report cover.
-- End Lab in the Learner Lab panel.
+- After the defense: `terraform destroy` (DLM snapshots are removed with their policy's retention; delete leftovers with
+  `aws ec2 describe-snapshots --owner-ids self --filters Name=tag:Project,Values=ci-dias-abris-5261`), then the state bucket.

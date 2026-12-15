@@ -5,7 +5,7 @@ AWS CLI v2, Terraform ≥ 1.10, `jq`, `curl`, `python3`, optionally `k6`.
 All commands are run from the repository root. Prefix: `ci-dias-abris-5261`.
 
 > **Cost discipline (variant cap $25/month).** The full platform costs about
-> **~$0.18/hour** while it runs (see REPORT §13). Build → collect evidence → `terraform destroy`
+> **~$0.21/hour** in ap-southeast-2 while it runs (see REPORT §13). Build → collect evidence → `terraform destroy`
 > on the same day. Never leave it running overnight.
 
 ## 0. One-time account setup (day 1, before any resource)
