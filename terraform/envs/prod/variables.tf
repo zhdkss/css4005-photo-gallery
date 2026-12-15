@@ -77,6 +77,10 @@ variable "github_repo" {
   type    = string
   default = ""
 }
+variable "github_repo_ids" {
+  type    = string
+  default = ""
+}
 variable "create_github_oidc_provider" {
   type    = bool
   default = true

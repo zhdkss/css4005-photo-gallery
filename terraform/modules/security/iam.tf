@@ -260,7 +260,10 @@ data "aws_iam_policy_document" "ci_trust" {
     condition {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repo}:ref:refs/heads/main", "repo:${var.github_repo}:environment:production"]
+      values = concat(
+        ["repo:${var.github_repo}:ref:refs/heads/main", "repo:${var.github_repo}:environment:production"],
+        var.github_repo_ids == "" ? [] : ["repo:${var.github_repo_ids}:ref:refs/heads/main", "repo:${var.github_repo_ids}:environment:production"]
+      )
     }
   }
 }

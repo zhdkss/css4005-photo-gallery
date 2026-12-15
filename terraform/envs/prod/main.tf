@@ -61,6 +61,7 @@ module "security" {
   sns_topic_arn               = local.sns_topic_arn
   use_lab_role                = var.use_lab_role
   github_repo                 = var.github_repo
+  github_repo_ids             = var.github_repo_ids
   create_github_oidc_provider = var.create_github_oidc_provider
 }
 

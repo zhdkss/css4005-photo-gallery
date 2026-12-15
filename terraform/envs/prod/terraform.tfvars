@@ -33,7 +33,8 @@ mysql_instance_type      = "t3.micro"
 clickhouse_instance_type = "t3.small"
 nat_instance_type        = "t4g.micro" # Free plan allows only Free-Tier instance types
 
-bucket_suffix               = "-syd"                         # "-photos"/"-logs" names are still held after the Learner Lab runs
-use_lab_role                = false                          # own AWS account: least-privilege instance roles, DLM role and AWS Budget are created
-github_repo                 = "zhdkss/css4005-photo-gallery" # GitHub Actions deploys through an OIDC role (no stored keys)
+bucket_suffix               = "-syd"                                              # "-photos"/"-logs" names are still held after the Learner Lab runs
+use_lab_role                = false                                               # own AWS account: least-privilege instance roles, DLM role and AWS Budget are created
+github_repo                 = "zhdkss/css4005-photo-gallery"                      # GitHub Actions deploys through an OIDC role (no stored keys)
+github_repo_ids             = "zhdkss@148850279/css4005-photo-gallery@1484376600" # sub claim with immutable owner/repo IDs
 create_github_oidc_provider = true

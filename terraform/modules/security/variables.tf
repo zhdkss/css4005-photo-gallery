@@ -16,6 +16,11 @@ variable "github_repo" {
   type        = string
   default     = ""
 }
+variable "github_repo_ids" {
+  description = "owner@id/repo@id as GitHub now writes it into the OIDC sub claim (immutable IDs; empty = name form only)"
+  type        = string
+  default     = ""
+}
 
 variable "create_github_oidc_provider" {
   description = "false if the account already has the token.actions.githubusercontent.com provider"
