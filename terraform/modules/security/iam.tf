@@ -49,7 +49,7 @@ data "aws_iam_policy_document" "node" {
     resources = ["${var.bucket_arn}/deploy/*", "${var.bucket_arn}/bootstrap/*"]
   }
   statement {
-    sid       = "ListOwnPrefixes" # HeadBucket (readiness) + aws s3 sync need ListBucket
+    sid       = "ListOwnPrefixes" # readiness (ListObjectsV2 items/) + aws s3 sync need ListBucket
     actions   = ["s3:ListBucket"]
     resources = [var.bucket_arn]
     condition {

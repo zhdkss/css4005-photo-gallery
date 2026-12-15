@@ -46,7 +46,9 @@ class S3Storage:
 
     def check(self) -> bool:
         try:
-            self.client.head_bucket(Bucket=self.bucket)
+            # ListObjectsV2 on the app's own prefix, not HeadBucket: the node role only grants
+            # s3:ListBucket with an s3:prefix condition, and HeadBucket carries no prefix.
+            self.client.list_objects_v2(Bucket=self.bucket, Prefix="items/", MaxKeys=1)
             return True
         except Exception:
             return False
