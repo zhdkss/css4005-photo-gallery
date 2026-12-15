@@ -8,10 +8,11 @@ must not be exposed.
 
 ## Decision
 - CI authenticates with **GitHub OIDC** to role `ci-dias-abris-5261-role-github-ci` (trust limited to
-  `repo:<owner>/<repo>:ref:refs/heads/main` / environment `production`). Learner Lab fallback:
+  `repo:<owner>/<repo>:ref:refs/heads/main` / environment `production`, plus the same subjects with GitHub's
+  immutable IDs `repo:<owner>@<id>/<repo>@<id>:…`). Fallback for an account without an OIDC role (Learner Lab):
   short-lived lab session keys in GitHub Secrets (documented).
 - CI pushes the image (`:<git-sha>`, immutable ECR tags), renders the manifests, uploads them to
-  `s3://ci-dias-abris-5261-photos/deploy/<sha>/` and runs `/usr/local/sbin/deploy-app.sh <sha>` on the
+  `s3://ci-dias-abris-5261-photos-syd/deploy/<sha>/` and runs `/usr/local/sbin/deploy-app.sh <sha>` on the
   server through `ssm:SendCommand` — allowed only on instances tagged `Role=k3s-server`.
 - `deploy-app.sh` applies, then `kubectl rollout status --timeout=240s`: the job fails if the new
   pods never become Ready. Rollback = workflow `rollback` (previous SHA or `rollout undo`).

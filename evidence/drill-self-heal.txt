@@ -1,127 +1,126 @@
-== deleting pod photo-gallery-756f67b96b-7bb62
-pod "photo-gallery-756f67b96b-7bb62" deleted
+== deleting pod photo-gallery-c6bc5c59f-6f4r4
+pod "photo-gallery-c6bc5c59f-6f4r4" deleted
 
-NAME                             READY   STATUS    RESTARTS   AGE     IP           NODE              NOMINATED NODE   READINESS GATES
-photo-gallery-756f67b96b-9swmv   1/1     Running   0          43s     10.42.1.14   ip-10-80-11-216   <none>           <none>
-photo-gallery-756f67b96b-tc26b   1/1     Running   0          3m42s   10.42.2.9    ip-10-80-10-171   <none>           <none>
+NAME                            READY   STATUS    RESTARTS   AGE   IP           NODE             NOMINATED NODE   READINESS GATES
+photo-gallery-c6bc5c59f-7wg5r   1/1     Running   0          26m   10.42.4.11   ip-10-80-10-13   <none>           <none>
+photo-gallery-c6bc5c59f-j9g7j   1/1     Running   0          26m   10.42.6.8    ip-10-80-11-24   <none>           <none>
+photo-gallery-c6bc5c59f-mb7c5   1/1     Running   0          15m   10.42.6.9    ip-10-80-11-24   <none>           <none>
+photo-gallery-c6bc5c59f-mlxdf   1/1     Running   0          15m   10.42.4.12   ip-10-80-10-13   <none>           <none>
 
-== terminating agent i-02c901aef67b3ac64 (desired capacity unchanged)
+== terminating agent i-0160e9067f0734e8e (desired capacity unchanged)
 {
     "Activity": {
-        "ActivityId": "cc16891b-0961-9f12-c4be-479c73b279e8",
+        "ActivityId": "2c9689e8-9c03-1488-ab0f-acaf227fdb03",
         "AutoScalingGroupName": "ci-dias-abris-5261-asg-k3s-agents",
-        "Description": "Terminating EC2 instance: i-02c901aef67b3ac64",
-        "Cause": "At 2026-12-05T15:11:11Z instance i-02c901aef67b3ac64 was taken out of service in response to a user request.",
-        "StartTime": "2026-12-05T15:11:11.463000+00:00",
+        "Description": "Terminating EC2 instance: i-0160e9067f0734e8e",
+        "Cause": "At 2026-12-15T14:41:46Z instance i-0160e9067f0734e8e was taken out of service in response to a user request.",
+        "StartTime": "2026-12-15T14:41:46.181000+00:00",
         "StatusCode": "InProgress",
         "Progress": 0,
-        "Details": "{\"Availability Zone ID\":\"use1-az4\",\"Subnet ID\":\"subnet-07be31697abb1958e\",\"Availability Zone\":\"us-east-1b\"}"
+        "Details": "{\"Availability Zone ID\":\"apse2-az3\",\"Subnet ID\":\"subnet-0491510bbe2f58c94\",\"Availability Zone\":\"ap-southeast-2b\"}"
     }
 }
-i-02c901aef67b3ac64	us-east-1b	Terminating	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0160e9067f0734e8e	ap-southeast-2b	Terminating	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
 ---
-i-02c901aef67b3ac64	us-east-1b	Terminating	Healthy
-i-039a5f99f2342339e	us-east-1b	Pending	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0160e9067f0734e8e	ap-southeast-2b	Terminating	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
 ---
-i-02c901aef67b3ac64	us-east-1b	Terminating	Healthy
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0160e9067f0734e8e	ap-southeast-2b	Terminating	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
 ---
-i-02c901aef67b3ac64	us-east-1b	Terminating	Healthy
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0160e9067f0734e8e	ap-southeast-2b	Terminating	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
 ---
-i-02c901aef67b3ac64	us-east-1b	Terminating	Healthy
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0160e9067f0734e8e	ap-southeast-2b	Terminating	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
 ---
-i-02c901aef67b3ac64	us-east-1b	Terminating	Healthy
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0160e9067f0734e8e	ap-southeast-2b	Terminating	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
 ---
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
+i-0fcac26ecb69d50ac	ap-southeast-2b	InService	Healthy
 ---
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
+i-0fcac26ecb69d50ac	ap-southeast-2b	InService	Healthy
 ---
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
+i-0fcac26ecb69d50ac	ap-southeast-2b	InService	Healthy
 ---
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
+i-0fcac26ecb69d50ac	ap-southeast-2b	InService	Healthy
 ---
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
+i-0fcac26ecb69d50ac	ap-southeast-2b	InService	Healthy
 ---
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
+i-0fcac26ecb69d50ac	ap-southeast-2b	InService	Healthy
 ---
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
+i-0fcac26ecb69d50ac	ap-southeast-2b	InService	Healthy
 ---
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
+i-0fcac26ecb69d50ac	ap-southeast-2b	InService	Healthy
 ---
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
+i-0fcac26ecb69d50ac	ap-southeast-2b	InService	Healthy
 ---
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
+i-0fcac26ecb69d50ac	ap-southeast-2b	InService	Healthy
 ---
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
+i-0fcac26ecb69d50ac	ap-southeast-2b	InService	Healthy
 ---
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
+i-0fcac26ecb69d50ac	ap-southeast-2b	InService	Healthy
 ---
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
+i-0fcac26ecb69d50ac	ap-southeast-2b	InService	Healthy
 ---
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
+i-0fcac26ecb69d50ac	ap-southeast-2b	InService	Healthy
 ---
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
+i-0fcac26ecb69d50ac	ap-southeast-2b	InService	Healthy
 ---
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
+i-0fcac26ecb69d50ac	ap-southeast-2b	InService	Healthy
 ---
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
+i-0fcac26ecb69d50ac	ap-southeast-2b	InService	Healthy
 ---
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
+i-0fcac26ecb69d50ac	ap-southeast-2b	InService	Healthy
 ---
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+probe: 187 requests, 12 failed, longest outage 16.7s
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
+i-0fcac26ecb69d50ac	ap-southeast-2b	InService	Healthy
 ---
-probe: 280 requests, 15 failed, longest outage 5.0s
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
+i-0fcac26ecb69d50ac	ap-southeast-2b	InService	Healthy
 ---
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
+i-0fcac26ecb69d50ac	ap-southeast-2b	InService	Healthy
 ---
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
+i-0fcac26ecb69d50ac	ap-southeast-2b	InService	Healthy
 ---
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
+i-0fcac26ecb69d50ac	ap-southeast-2b	InService	Healthy
 ---
-i-039a5f99f2342339e	us-east-1b	InService	Healthy
-i-0c151afeaf03406ae	us-east-1a	InService	Healthy
+i-0510776e889bde6dc	ap-southeast-2a	InService	Healthy
+i-0fcac26ecb69d50ac	ap-southeast-2b	InService	Healthy
 ---
 NAME              STATUS     ROLES                  AGE     VERSION         ZONE
-ip-10-80-10-10    Ready      control-plane,master   51m     v1.33.13+k3s2   us-east-1a
-ip-10-80-10-171   Ready      <none>                 50m     v1.33.13+k3s2   us-east-1a
-ip-10-80-11-170   Ready      <none>                 5m23s   v1.33.13+k3s2   us-east-1b
-ip-10-80-11-216   NotReady   <none>                 50m     v1.33.13+k3s2   us-east-1b
+ip-10-80-10-10    Ready      control-plane,master   67m     v1.33.13+k3s2   ap-southeast-2a
+ip-10-80-10-13    Ready      <none>                 63m     v1.33.13+k3s2   ap-southeast-2a
+ip-10-80-11-230   Ready      <none>                 4m32s   v1.33.13+k3s2   ap-southeast-2b
+ip-10-80-11-24    NotReady   <none>                 63m     v1.33.13+k3s2   ap-southeast-2b
 
-NAME                             READY   STATUS        RESTARTS   AGE    IP           NODE              NOMINATED NODE   READINESS GATES
-photo-gallery-756f67b96b-9swmv   1/1     Terminating   0          8m4s   10.42.1.14   ip-10-80-11-216   <none>           <none>
-photo-gallery-756f67b96b-t7l9t   0/1     Pending       0          7s     <none>       ip-10-80-11-170   <none>           <none>
-photo-gallery-756f67b96b-tc26b   1/1     Running       0          11m    10.42.2.9    ip-10-80-10-171   <none>           <none>
+NAME                            READY   STATUS        RESTARTS   AGE   IP           NODE              NOMINATED NODE   READINESS GATES
+photo-gallery-c6bc5c59f-7wg5r   1/1     Running       0          34m   10.42.4.11   ip-10-80-10-13    <none>           <none>
+photo-gallery-c6bc5c59f-9qtkx   1/1     Running       0          50s   10.42.8.5    ip-10-80-11-230   <none>           <none>
+photo-gallery-c6bc5c59f-j9g7j   1/1     Terminating   0          34m   10.42.6.8    ip-10-80-11-24    <none>           <none>
+photo-gallery-c6bc5c59f-mb7c5   1/1     Terminating   0          22m   10.42.6.9    ip-10-80-11-24    <none>           <none>
+photo-gallery-c6bc5c59f-zzls8   1/1     Running       0          50s   10.42.8.4    ip-10-80-11-230   <none>           <none>
 

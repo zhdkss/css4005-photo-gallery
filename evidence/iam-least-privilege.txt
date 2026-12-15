@@ -19,13 +19,13 @@
           "ecr:BatchCheckLayerAvailability",
         ]
         "Effect" = "Allow"
-        "Resource" = "arn:aws:ecr:us-east-1:463119698991:repository/ci-dias-abris-5261/photo-gallery"
+        "Resource" = "arn:aws:ecr:ap-southeast-2:813049909530:repository/ci-dias-abris-5261/photo-gallery"
         "Sid" = "PushOwnImage"
       },
       {
         "Action" = "s3:PutObject"
         "Effect" = "Allow"
-        "Resource" = "arn:aws:s3:::ci-dias-abris-5261-photos/deploy/*"
+        "Resource" = "arn:aws:s3:::ci-dias-abris-5261-photos-syd/deploy/*"
         "Sid" = "UploadRenderedManifests"
       },
       {
@@ -36,13 +36,13 @@
           }
         }
         "Effect" = "Allow"
-        "Resource" = "arn:aws:ec2:us-east-1:463119698991:instance/*"
+        "Resource" = "arn:aws:ec2:ap-southeast-2:813049909530:instance/*"
         "Sid" = "RunDeployOnK3sServerOnly"
       },
       {
         "Action" = "ssm:SendCommand"
         "Effect" = "Allow"
-        "Resource" = "arn:aws:ssm:us-east-1::document/AWS-RunShellScript"
+        "Resource" = "arn:aws:ssm:ap-southeast-2::document/AWS-RunShellScript"
         "Sid" = "RunShellDocument"
       },
       {
@@ -67,8 +67,8 @@
         ]
         "Effect" = "Allow"
         "Resource" = [
-          "arn:aws:ssm:us-east-1:463119698991:parameter/ci-dias-abris-5261/db/*",
-          "arn:aws:ssm:us-east-1:463119698991:parameter/ci-dias-abris-5261/clickhouse/*",
+          "arn:aws:ssm:ap-southeast-2:813049909530:parameter/ci-dias-abris-5261/db/*",
+          "arn:aws:ssm:ap-southeast-2:813049909530:parameter/ci-dias-abris-5261/clickhouse/*",
         ]
         "Sid" = "ReadDbSecrets"
       },
@@ -76,7 +76,7 @@
         "Action" = "kms:Decrypt"
         "Condition" = {
           "StringEquals" = {
-            "kms:ViaService" = "ssm.us-east-1.amazonaws.com"
+            "kms:ViaService" = "ssm.ap-southeast-2.amazonaws.com"
           }
         }
         "Effect" = "Allow"
@@ -89,7 +89,7 @@
           "s3:GetObject",
         ]
         "Effect" = "Allow"
-        "Resource" = "arn:aws:s3:::ci-dias-abris-5261-photos/backups/*"
+        "Resource" = "arn:aws:s3:::ci-dias-abris-5261-photos-syd/backups/*"
         "Sid" = "LogicalBackups"
       },
       {
@@ -100,7 +100,7 @@
           }
         }
         "Effect" = "Allow"
-        "Resource" = "arn:aws:s3:::ci-dias-abris-5261-photos"
+        "Resource" = "arn:aws:s3:::ci-dias-abris-5261-photos-syd"
         "Sid" = "ListBackups"
       },
       {
@@ -111,7 +111,7 @@
           "logs:CreateLogStream",
         ]
         "Effect" = "Allow"
-        "Resource" = "arn:aws:logs:us-east-1:463119698991:log-group:/ci-dias-abris-5261/*"
+        "Resource" = "arn:aws:logs:ap-southeast-2:813049909530:log-group:/ci-dias-abris-5261/*"
         "Sid" = "ShipDbLogs"
       },
       {
@@ -137,10 +137,10 @@
         ]
         "Effect" = "Allow"
         "Resource" = [
-          "arn:aws:ssm:us-east-1:463119698991:parameter/ci-dias-abris-5261/k3s/*",
-          "arn:aws:ssm:us-east-1:463119698991:parameter/ci-dias-abris-5261/db/app_rw",
-          "arn:aws:ssm:us-east-1:463119698991:parameter/ci-dias-abris-5261/clickhouse/analytics",
-          "arn:aws:ssm:us-east-1:463119698991:parameter/ci-dias-abris-5261/app/*",
+          "arn:aws:ssm:ap-southeast-2:813049909530:parameter/ci-dias-abris-5261/k3s/*",
+          "arn:aws:ssm:ap-southeast-2:813049909530:parameter/ci-dias-abris-5261/db/app_rw",
+          "arn:aws:ssm:ap-southeast-2:813049909530:parameter/ci-dias-abris-5261/clickhouse/analytics",
+          "arn:aws:ssm:ap-southeast-2:813049909530:parameter/ci-dias-abris-5261/app/*",
         ]
         "Sid" = "ReadOwnAppSecrets"
       },
@@ -148,7 +148,7 @@
         "Action" = "kms:Decrypt"
         "Condition" = {
           "StringEquals" = {
-            "kms:ViaService" = "ssm.us-east-1.amazonaws.com"
+            "kms:ViaService" = "ssm.ap-southeast-2.amazonaws.com"
           }
         }
         "Effect" = "Allow"
@@ -162,7 +162,7 @@
           "ecr:BatchCheckLayerAvailability",
         ]
         "Effect" = "Allow"
-        "Resource" = "arn:aws:ecr:us-east-1:463119698991:repository/ci-dias-abris-5261/photo-gallery"
+        "Resource" = "arn:aws:ecr:ap-southeast-2:813049909530:repository/ci-dias-abris-5261/photo-gallery"
         "Sid" = "PullOwnImage"
       },
       {
@@ -178,15 +178,15 @@
           "s3:DeleteObject",
         ]
         "Effect" = "Allow"
-        "Resource" = "arn:aws:s3:::ci-dias-abris-5261-photos/items/*"
+        "Resource" = "arn:aws:s3:::ci-dias-abris-5261-photos-syd/items/*"
         "Sid" = "PhotosPrefixReadWrite"
       },
       {
         "Action" = "s3:GetObject"
         "Effect" = "Allow"
         "Resource" = [
-          "arn:aws:s3:::ci-dias-abris-5261-photos/deploy/*",
-          "arn:aws:s3:::ci-dias-abris-5261-photos/bootstrap/*",
+          "arn:aws:s3:::ci-dias-abris-5261-photos-syd/deploy/*",
+          "arn:aws:s3:::ci-dias-abris-5261-photos-syd/bootstrap/*",
         ]
         "Sid" = "DeployAndBootstrapFilesRead"
       },
@@ -203,7 +203,7 @@
           }
         }
         "Effect" = "Allow"
-        "Resource" = "arn:aws:s3:::ci-dias-abris-5261-photos"
+        "Resource" = "arn:aws:s3:::ci-dias-abris-5261-photos-syd"
         "Sid" = "ListOwnPrefixes"
       },
       {
@@ -213,13 +213,13 @@
           "logs:CreateLogStream",
         ]
         "Effect" = "Allow"
-        "Resource" = "arn:aws:logs:us-east-1:463119698991:log-group:/ci-dias-abris-5261/*"
+        "Resource" = "arn:aws:logs:ap-southeast-2:813049909530:log-group:/ci-dias-abris-5261/*"
         "Sid" = "ShipPodLogs"
       },
       {
         "Action" = "sns:Publish"
         "Effect" = "Allow"
-        "Resource" = "arn:aws:sns:us-east-1:463119698991:ci-dias-abris-5261-alerts"
+        "Resource" = "arn:aws:sns:ap-southeast-2:813049909530:ci-dias-abris-5261-alerts"
         "Sid" = "AlertmanagerToSns"
       },
     ]

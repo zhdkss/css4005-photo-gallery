@@ -1,50 +1,63 @@
 == before
 NAME              STATUS   ROLES                  AGE   VERSION         ZONE
-ip-10-80-10-10    Ready    control-plane,master   80m   v1.33.13+k3s2   us-east-1a
-ip-10-80-10-171   Ready    <none>                 79m   v1.33.13+k3s2   us-east-1a
-ip-10-80-11-170   Ready    <none>                 33m   v1.33.13+k3s2   us-east-1b
+ip-10-80-10-10    Ready    control-plane,master   77m   v1.33.13+k3s2   ap-southeast-2a
+ip-10-80-10-13    Ready    <none>                 72m   v1.33.13+k3s2   ap-southeast-2a
+ip-10-80-11-230   Ready    <none>                 14m   v1.33.13+k3s2   ap-southeast-2b
 
-NAME                             READY   STATUS    RESTARTS   AGE   IP          NODE              NOMINATED NODE   READINESS GATES
-photo-gallery-756f67b96b-t7l9t   1/1     Running   0          28m   10.42.3.3   ip-10-80-11-170   <none>           <none>
-photo-gallery-756f67b96b-tc26b   1/1     Running   0          39m   10.42.2.9   ip-10-80-10-171   <none>           <none>
+NAME                            READY   STATUS    RESTARTS        AGE     IP           NODE              NOMINATED NODE   READINESS GATES
+photo-gallery-c6bc5c59f-2zhcd   1/1     Running   1 (7m34s ago)   7m43s   10.42.8.12   ip-10-80-11-230   <none>           <none>
+photo-gallery-c6bc5c59f-zzls8   1/1     Running   0               10m     10.42.8.4    ip-10-80-11-230   <none>           <none>
 
-node/ip-10-80-11-170 cordoned
+node/ip-10-80-11-230 cordoned
 
-node/ip-10-80-11-170 already cordoned
-evicting pod photo-gallery/photo-gallery-756f67b96b-t7l9t
+node/ip-10-80-11-230 already cordoned
+evicting pod kube-system/local-path-provisioner-5ccf877896-65s5w
+evicting pod photo-gallery/photo-gallery-c6bc5c59f-zzls8
+evicting pod kube-system/metrics-server-9cf4f6b45-bdgxh
+evicting pod kube-system/traefik-589869866b-2trw6
+evicting pod kube-system/traefik-589869866b-vthdj
+evicting pod monitoring/alertmanager-monitoring-kube-prometheus-alertmanager-0
+evicting pod monitoring/monitoring-grafana-6c6c8d4779-jzgp6
+evicting pod monitoring/monitoring-kube-prometheus-operator-79bf75795d-bgzbl
+evicting pod monitoring/monitoring-kube-state-metrics-79c89998fc-png4g
+evicting pod photo-gallery/photo-gallery-c6bc5c59f-2zhcd
+evicting pod kube-system/coredns-548c698cff-fb4gd
+pod/monitoring-kube-prometheus-operator-79bf75795d-bgzbl evicted
+pod/metrics-server-9cf4f6b45-bdgxh evicted
+pod/local-path-provisioner-5ccf877896-65s5w evicted
+pod/monitoring-grafana-6c6c8d4779-jzgp6 evicted
+pod/coredns-548c698cff-fb4gd evicted
+pod/monitoring-kube-state-metrics-79c89998fc-png4g evicted
+pod/alertmanager-monitoring-kube-prometheus-alertmanager-0 evicted
+pod/traefik-589869866b-vthdj evicted
+pod/traefik-589869866b-2trw6 evicted
+evicting pod photo-gallery/photo-gallery-c6bc5c59f-zzls8
+pod/photo-gallery-c6bc5c59f-2zhcd evicted
+evicting pod photo-gallery/photo-gallery-c6bc5c59f-zzls8
+evicting pod photo-gallery/photo-gallery-c6bc5c59f-zzls8
+pod/photo-gallery-c6bc5c59f-zzls8 evicted
+node/ip-10-80-11-230 drained
 
-Warning: ignoring DaemonSet-managed Pods: logging/fluent-bit-n7jgg, monitoring/monitoring-prometheus-node-exporter-vwszh
-There are pending pods in node "ip-10-80-11-170" when an error occurred: error when evicting pods/"photo-gallery-756f67b96b-t7l9t" -n "photo-gallery": Timeout: request did not complete within requested timeout - context deadline exceeded
-pod/photo-gallery-756f67b96b-t7l9t
-error: unable to drain node "ip-10-80-11-170" due to error: error when evicting pods/"photo-gallery-756f67b96b-t7l9t" -n "photo-gallery": Timeout: request did not complete within requested timeout - context deadline exceeded, continuing command...
-There are pending nodes to be drained:
- ip-10-80-11-170
-error when evicting pods/"photo-gallery-756f67b96b-t7l9t" -n "photo-gallery": Timeout: request did not complete within requested timeout - context deadline exceeded
-failed to run commands: exit status 1
-SSM command 2379cc99-75f3-4798-90cf-836dce614b4d on k3s-server (i-0cbd9c7b9569d7029) finished: Failed
-== zone us-east-1b drained in 154 s
+Warning: ignoring DaemonSet-managed Pods: logging/fluent-bit-gmt8s, monitoring/monitoring-prometheus-node-exporter-bcl98
+error when evicting pods/"photo-gallery-c6bc5c59f-zzls8" -n "photo-gallery" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+I1215 15:00:17.915611   15528 request.go:752] "Waited before sending request" delay="1.176145691s" reason="client-side throttling, not priority and fairness" verb="GET" URL="https://127.0.0.1:6443/api/v1/namespaces/kube-system/pods/metrics-server-9cf4f6b45-bdgxh"
+error when evicting pods/"photo-gallery-c6bc5c59f-zzls8" -n "photo-gallery" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"photo-gallery-c6bc5c59f-zzls8" -n "photo-gallery" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+== zone ap-southeast-2b drained in 95 s
 == during
-NAME              STATUS                        ROLES                  AGE   VERSION         ZONE
-ip-10-80-10-10    Ready                         control-plane,master   85m   v1.33.13+k3s2   us-east-1a
-ip-10-80-10-171   Ready                         <none>                 84m   v1.33.13+k3s2   us-east-1a
-ip-10-80-11-170   NotReady,SchedulingDisabled   <none>                 38m   v1.33.13+k3s2   us-east-1b
+NAME              STATUS                     ROLES                  AGE   VERSION         ZONE
+ip-10-80-10-10    Ready                      control-plane,master   81m   v1.33.13+k3s2   ap-southeast-2a
+ip-10-80-10-13    Ready                      <none>                 76m   v1.33.13+k3s2   ap-southeast-2a
+ip-10-80-11-230   Ready,SchedulingDisabled   <none>                 17m   v1.33.13+k3s2   ap-southeast-2b
 
-probe: 189 requests, 36 failed, longest outage 8.6s
-NAME                             READY   STATUS    RESTARTS   AGE   IP          NODE              NOMINATED NODE   READINESS GATES
-photo-gallery-756f67b96b-t7l9t   1/1     Running   0          33m   10.42.3.3   ip-10-80-11-170   <none>           <none>
-photo-gallery-756f67b96b-tc26b   1/1     Running   0          44m   10.42.2.9   ip-10-80-10-171   <none>           <none>
+NAME                            READY   STATUS    RESTARTS   AGE    IP           NODE             NOMINATED NODE   READINESS GATES
+photo-gallery-c6bc5c59f-8dv6m   1/1     Running   0          2m9s   10.42.4.21   ip-10-80-10-13   <none>           <none>
+photo-gallery-c6bc5c59f-bwd4c   1/1     Running   0          114s   10.42.4.30   ip-10-80-10-13   <none>           <none>
 
-NAME            REFERENCE                  TARGETS              MINPODS   MAXPODS   REPLICAS   AGE
-photo-gallery   Deployment/photo-gallery   cpu: <unknown>/60%   2         8         2          79m
+NAME            REFERENCE                  TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+photo-gallery   Deployment/photo-gallery   cpu: 5%/60%   2         8         2          69m
 
+probe: 138 requests, 7 failed, longest outage 15.3s
 == restore
-node/ip-10-80-11-170 uncordoned
+node/ip-10-80-11-230 uncordoned
 
-
-== after the script (observed by hand, local time UTC+5)
-15:52:47 UTC (20:52:47 local) us-east-1b re-added to the ASG -> AZRebalance launched i-0bb9bd559d270983a (1b)
-  and terminated i-0c151afeaf03406ae (1a), the node holding the last ready app pod and both Traefik pods.
-Evicted monitoring pods had landed on the 2 GiB k3s server, which stopped answering (SSM ConnectionLost).
-ALB /readyz returned 502 from ~20:56 until 21:11:32 local (~15 min) while the new agents could not join.
-Recovery: server rebooted, tainted NoSchedule (only Prometheus tolerates it), agents joined, site 200.
-Fixes in commit 1ce6f7a: server taint + Prometheus toleration, ASG suspended_processes = ["AZRebalance"].

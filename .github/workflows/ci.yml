@@ -118,7 +118,7 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
-      - name: AWS credentials (Learner Lab short-lived session keys)
+      - name: AWS credentials (fallback when no OIDC role is configured)
         if: github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true' && vars.AWS_ROLE_ARN == ''
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -153,7 +153,7 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
-      - name: AWS credentials (Learner Lab)
+      - name: AWS credentials (fallback when no OIDC role is configured)
         if: vars.AWS_ROLE_ARN == ''
         uses: aws-actions/configure-aws-credentials@v4
         with:

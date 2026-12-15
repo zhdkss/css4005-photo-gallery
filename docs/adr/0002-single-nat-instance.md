@@ -9,7 +9,7 @@ ECR, SSM and CloudWatch. A NAT Gateway costs $0.045/h + $0.045/GB: **$33/month
 each**, $66 for one per AZ — over the whole budget.
 
 ## Decision
-- One **NAT instance** (`ci-dias-abris-5261-nat`, t4g.nano, Amazon Linux 2023, iptables
+- One **NAT instance** (`ci-dias-abris-5261-nat`, t4g.micro — the smallest Free-plan-eligible Graviton type; t4g.nano in the development account —, Amazon Linux 2023, iptables
   MASQUERADE, `source_dest_check = false`) in public subnet AZ a, used by one private route table.
 - A free **S3 gateway endpoint** so backups, attachments and bootstrap files bypass the NAT.
 

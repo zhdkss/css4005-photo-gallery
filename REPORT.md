@@ -1,12 +1,11 @@
 # CSS4005 Final Project Report — Photo gallery (`ci-dias-abris-5261`)
 
-> **How to read the evidence.** Every claim links to the file that implements it.
-> Live runs on AWS Academy Learner Lab, 2026-12-05: first run 20:00–21:45 UTC+5 (times are UTC+5 unless
-> marked UTC); second run 18:24–19:15 UTC for the items the first run could not capture. Raw command output is in [evidence/](evidence); the sections below quote it.
-> Remaining blocks marked **`EVIDENCE TODO`** must be replaced with the real screenshot / command output
-> after `terraform apply` (the exact command is given next to each one, and all of them are
-> collected in [docs/RUNBOOK.md](docs/RUNBOOK.md) §3). Every screenshot must show the prefix
-> `ci-dias-abris-5261`. Delete this note before exporting to PDF.
+> **How to read the evidence.** Every claim links to the file that implements it and to the raw command
+> output in [evidence/](evidence). The platform runs in my own AWS account, region `ap-southeast-2` (Sydney); the
+> evidence run is 2026-12-15 (times in UTC unless marked otherwise; screenshots show the browser's UTC+5).
+> Earlier development runs in an AWS Academy Learner Lab account (us-east-1, 2026-12-05 and 12-10) found most of the
+> bugs in the findings table (§10); they are listed there with what was fixed, but the numbers quoted in the sections
+> below are from the own-account run unless stated.
 
 ## 0. Cover
 
@@ -14,10 +13,10 @@
 |---|---|
 | Student | Dias Abris, S23067703 |
 | Course / stream | CSS4005-ENG-2 |
-| Track | AWS Academy **Learner Lab** (`use_lab_role = true`: VMs use `LabInstanceProfile`; the least-privilege policies I would attach instead are in §8) |
-| Region / zones | `us-east-1`, zones `us-east-1a`, `us-east-1b` |
+| Track | own AWS account (Free plan with credits, `use_lab_role = false`: every VM uses its own least-privilege role, §8; CI deploys through GitHub OIDC) |
+| Region / zones | `ap-southeast-2` (Sydney), zones `ap-southeast-2a`, `ap-southeast-2b` — the account is region-scoped (an SCP allows only this region) |
 | Repository | https://github.com/zhdkss/css4005-photo-gallery (public) |
-| Demo video (if torn down) | **TODO: link** |
+| Live site | https://ci-dias-abris-5261-alb-885351228.ap-southeast-2.elb.amazonaws.com (self-signed certificate, ADR-0004) — kept running until the defense on 2026-12-18, destroyed afterwards |
 | Submission date | 2026-12-18 (exam, 12:00–15:00) |
 
 ## 1. Variant applied
@@ -34,7 +33,7 @@ and CI checks that the copies outside Terraform agree with it ([tests/test_varia
 | traffic_pattern | spiky | HPA scale-up with 0 s stabilization, +100 %/15 s ([k8s/app/hpa.yaml](k8s/app/hpa.yaml)); ASG target tracking 70 % CPU, min 2 / max 4 ([modules/cluster/main.tf](terraform/modules/cluster/main.tf)); spike scenario [loadtest/spiky.js](loadtest/spiky.js) |
 | rpo | 1 h | hourly DLM EBS snapshots + hourly `mysqldump` to S3 + async replica ([modules/database/main.tf](terraform/modules/database/main.tf), [scripts/userdata/mysql.sh.tftpl](scripts/userdata/mysql.sh.tftpl)); replica-lag alarm 300 s |
 | rto | 4 h | timed drills [restore-test.sh](scripts/drills/restore-test.sh) and [db-failover.sh](scripts/drills/db-failover.sh) (§7) |
-| monthly_budget_usd | 25 | own account: `aws_budgets_budget` 50/80/100 % actual + 100 % forecast ([modules/monitoring/main.tf](terraform/modules/monitoring/main.tf)); **Learner Lab** (Budgets API blocked, `enable_budget = !use_lab_role`): lab spend panel checked each session, platform destroyed after every session; k3s instead of EKS (ADR-0001), NAT instance (ADR-0002) |
+| monthly_budget_usd | 25 | AWS Budget `ci-dias-abris-5261-monthly-25usd`: 50/80/100 % actual + 100 % forecast ([modules/monitoring/main.tf](terraform/modules/monitoring/main.tf)); k3s instead of EKS (ADR-0001), NAT instance (ADR-0002); the platform runs only for the evaluation window (§13) |
 | db_engine | mysql | MySQL 8.0 primary `10.80.20.10` (AZ a) + replica `10.80.21.10` (AZ b) on Ubuntu 24.04 VMs |
 | clickhouse_required | yes | ClickHouse VM `10.80.20.20`, app writes every change as an event ([app/analytics.py](app/analytics.py), [clickhouse.sh.tftpl](scripts/userdata/clickhouse.sh.tftpl)) |
 | cluster | managed-k8s-if-credits | built as **k3s-on-autoscaled-vms** (`cluster_build`), justified in [ADR-0001](docs/adr/0001-k3s-instead-of-eks.md) |
@@ -51,7 +50,7 @@ and CI checks that the copies outside Terraform agree with it ([tests/test_varia
 
 ![Architecture](docs/architecture.svg)
 
-Two AZs (`us-east-1a/b`), three tiers each. Internet → **ALB** (public subnets, HTTPS) → Traefik
+Two AZs (`ap-southeast-2a/b`), three tiers each. Internet → **ALB** (public subnets, HTTPS) → Traefik
 NodePort 30080 on the **k3s agents** (ASG, app subnets) → `photo-gallery` pods → **MySQL primary**
 (db subnet a) / **replica** (db subnet b) and **ClickHouse** (db subnet a). Private egress
 through one **NAT instance**, S3 traffic through the free **S3 gateway endpoint**. Images in
@@ -79,10 +78,10 @@ Seven ADRs in [docs/adr](docs/adr). Summary:
 | ADR | Context | Decision | Alternatives | Consequences |
 |---|---|---|---|---|
 | [0001](docs/adr/0001-k3s-instead-of-eks.md) k3s instead of EKS | EKS control plane $73/mo ≫ $25 cap | k3s server VM + agent ASG (2–4) | EKS, kubeadm, single-node k3s | Fits budget; I operate the control plane; server is a single point (pods keep serving if it dies, but no scheduling) |
-| [0002](docs/adr/0002-single-nat-instance.md) NAT instance | NAT GW $33/mo each | one t4g.nano NAT + S3 endpoint | NAT GW per AZ, no egress | ~$3/mo; egress is single-AZ (zone drill must account for it) |
+| [0002](docs/adr/0002-single-nat-instance.md) NAT instance | NAT GW $33/mo each | one t4g NAT instance + S3 endpoint | NAT GW per AZ, no egress | ~$3/mo; egress is single-AZ (zone drill must account for it) |
 | [0003](docs/adr/0003-mysql-async-gtid-replication.md) MySQL replication | RPO 1 h / RTO 4 h | async GTID replica in AZ b, scripted failover, hourly snapshots + dumps | semi-sync, Group Replication, RDS | Possible seconds of loss on failover (≪ RPO), manual promotion |
 | [0004](docs/adr/0004-ingress-path-and-tls.md) Ingress + TLS | no domain → no public ACM cert | ALB → Traefik NodePort, self-signed cert imported to ACM | NLB, cert-manager + Let's Encrypt | Browser warning; with a domain, swap in an ACM DNS-validated cert |
-| [0005](docs/adr/0005-secrets-in-ssm-parameter-store.md) Secrets | ~10 secrets, Learner Lab limits | SSM SecureString, generated by Terraform | Secrets Manager, Vault, sealed-secrets | Free; values are in Terraform state (state bucket is encrypted + private) |
+| [0005](docs/adr/0005-secrets-in-ssm-parameter-store.md) Secrets | ~10 secrets, $25 budget | SSM SecureString, generated by Terraform | Secrets Manager, Vault, sealed-secrets | Free; values are in Terraform state (state bucket is encrypted + private) |
 | [0006](docs/adr/0006-ci-deploys-through-ssm.md) CI deploy | k3s API is private | OIDC → push to ECR → `ssm:SendCommand` to the server only | public API + kubeconfig secret, self-hosted runner | No inbound port for CI; deploy fails if rollout not Ready |
 | [0007](docs/adr/0007-monitoring-split.md) Monitoring | dashboards + ≥4 alerts, free tier | CloudWatch alarms/logs + kube-prometheus-stack | Managed Prometheus/Grafana | Two places to look; both notify the same SNS topic |
 
@@ -92,12 +91,12 @@ Seven ADRs in [docs/adr](docs/adr). Summary:
 
 | Tier | Zone | CIDR | Route table / default route |
 |---|---|---|---|
-| public | us-east-1a | 10.80.0.0/24 | `rt-public`: 0.0.0.0/0 → IGW |
-| public | us-east-1b | 10.80.1.0/24 | `rt-public`: 0.0.0.0/0 → IGW |
-| app | us-east-1a | 10.80.10.0/24 | `rt-private`: 0.0.0.0/0 → NAT instance ENI; S3 → gateway endpoint |
-| app | us-east-1b | 10.80.11.0/24 | `rt-private` (same) |
-| db | us-east-1a | 10.80.20.0/24 | `rt-private` (same) |
-| db | us-east-1b | 10.80.21.0/24 | `rt-private` (same) |
+| public | ap-southeast-2a | 10.80.0.0/24 | `rt-public`: 0.0.0.0/0 → IGW |
+| public | ap-southeast-2b | 10.80.1.0/24 | `rt-public`: 0.0.0.0/0 → IGW |
+| app | ap-southeast-2a | 10.80.10.0/24 | `rt-private`: 0.0.0.0/0 → NAT instance ENI; S3 → gateway endpoint |
+| app | ap-southeast-2b | 10.80.11.0/24 | `rt-private` (same) |
+| db | ap-southeast-2a | 10.80.20.0/24 | `rt-private` (same) |
+| db | ap-southeast-2b | 10.80.21.0/24 | `rt-private` (same) |
 
 Only the ALB and the NAT instance have public IPs. No subnet outside the public tier maps public IPs.
 
@@ -131,7 +130,7 @@ subnets still refuse anything not from the app tier — defence in depth at the 
 ```
 ### from the internet: TCP 3306 to the ALB DNS name (the DB has no public IP at all)
 BLOCKED (timeout)
-### from the public tier (NAT instance, 10.80.0.39) to mysql-primary 10.80.20.10:3306
+### from the public tier (NAT instance, 10.80.0.26) to mysql-primary 10.80.20.10:3306
 BLOCKED
 ### from the app tier (k3s server 10.80.10.10) to 10.80.20.10:3306 (allowed by sg-db + NACL)
 OPEN

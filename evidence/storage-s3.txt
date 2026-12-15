@@ -1,8 +1,8 @@
-### aws s3api get-bucket-versioning --bucket ci-dias-abris-5261-photos
+### aws s3api get-bucket-versioning --bucket ci-dias-abris-5261-photos-syd
 {
     "Status": "Enabled"
 }
-### aws s3api get-bucket-lifecycle-configuration --bucket ci-dias-abris-5261-photos
+### aws s3api get-bucket-lifecycle-configuration --bucket ci-dias-abris-5261-photos-syd
 {
     "TransitionDefaultMinimumObjectSize": "all_storage_classes_128K",
     "Rules": [
@@ -64,7 +64,7 @@
         }
     ]
 }
-### aws s3api get-public-access-block --bucket ci-dias-abris-5261-photos
+### aws s3api get-public-access-block --bucket ci-dias-abris-5261-photos-syd
 {
     "PublicAccessBlockConfiguration": {
         "BlockPublicAcls": true,
@@ -73,7 +73,7 @@
         "RestrictPublicBuckets": true
     }
 }
-### aws s3api get-bucket-encryption --bucket ci-dias-abris-5261-photos
+### aws s3api get-bucket-encryption --bucket ci-dias-abris-5261-photos-syd
 {
     "ServerSideEncryptionConfiguration": {
         "Rules": [
@@ -91,7 +91,7 @@
         ]
     }
 }
-### aws s3api get-bucket-policy --bucket ci-dias-abris-5261-photos
+### aws s3api get-bucket-policy --bucket ci-dias-abris-5261-photos-syd
 {
-    "Policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"DenyInsecureTransport\",\"Effect\":\"Deny\",\"Principal\":\"*\",\"Action\":\"s3:*\",\"Resource\":[\"arn:aws:s3:::ci-dias-abris-5261-photos/*\",\"arn:aws:s3:::ci-dias-abris-5261-photos\"],\"Condition\":{\"Bool\":{\"aws:SecureTransport\":\"false\"}}}]}"
+    "Policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"DenyInsecureTransport\",\"Effect\":\"Deny\",\"Principal\":\"*\",\"Action\":\"s3:*\",\"Resource\":[\"arn:aws:s3:::ci-dias-abris-5261-photos-syd/*\",\"arn:aws:s3:::ci-dias-abris-5261-photos-syd\"],\"Condition\":{\"Bool\":{\"aws:SecureTransport\":\"false\"}}}]}"
 }

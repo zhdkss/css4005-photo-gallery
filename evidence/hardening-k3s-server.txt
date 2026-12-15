@@ -12,13 +12,12 @@
 127.0.0.1:6444 k3s-server
 127.0.0.53%lo:53 systemd-resolve
 127.0.0.54:53 systemd-resolve
-Local Peer
-
 ### sshd
 inactive
 inactive
 ### IMDSv2 required
 IMDSv1 GET -> HTTP 401
+# all 7 VMs (aws ec2 describe-instances ... MetadataOptions): HttpTokens=required; hop limit 2 on k3s nodes, 1 elsewhere
+# the node role itself cannot call ec2:DescribeInstances (UnauthorizedOperation, no identity-based policy allows it)
 ### unattended-upgrades
 enabled
-

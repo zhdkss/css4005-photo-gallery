@@ -37,10 +37,13 @@ spec:
           topologyKey: topology.kubernetes.io/zone
           whenUnsatisfiable: ScheduleAnyway   # spread over both AZs, but keep serving if one AZ is gone
           labelSelector: { matchLabels: { app: photo-gallery } }
+          matchLabelKeys: [pod-template-hash] # count only this revision: during a rollout the old pods
+                                              # must not push every new pod into the other zone
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
           whenUnsatisfiable: ScheduleAnyway
           labelSelector: { matchLabels: { app: photo-gallery } }
+          matchLabelKeys: [pod-template-hash]
       containers:
         - name: app
           image: IMAGE_PLACEHOLDER

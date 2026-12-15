@@ -8,6 +8,11 @@ spec:
   valuesContent: |-
     deployment:
       replicas: 2
+    # Without a PDB a drain evicts both replicas at once when they share a node
+    # (zone drill 2026-12-15: 15 s of 502). With it, the second waits until the first is Ready elsewhere.
+    podDisruptionBudget:
+      enabled: true
+      minAvailable: 1
     service:
       type: NodePort
     ports:
@@ -33,3 +38,4 @@ spec:
         labelSelector:
           matchLabels:
             app.kubernetes.io/name: traefik
+        matchLabelKeys: [pod-template-hash]   # a rollout must not stack every new pod in one zone

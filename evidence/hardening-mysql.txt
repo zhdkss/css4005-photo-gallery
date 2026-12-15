@@ -8,7 +8,7 @@
 ### mysqld runs as
 mysql    mysqld
 ### data volume
-/dev/nvme1n1     10G  425M  9.6G   5% /var/lib/mysql
+/dev/nvme1n1     10G  421M  9.6G   5% /var/lib/mysql
 nvme1n1        10G /var/lib/mysql
 ### password policy: weak password rejected
 ERROR 1819 (HY000) at line 1: Your password does not satisfy the current policy requirements
@@ -30,4 +30,3 @@ GRANT USAGE ON *.* TO `app_ro`@`10.80.10.0/255.255.254.0`
 GRANT SELECT ON `gallery`.* TO `app_ro`@`10.80.10.0/255.255.254.0`
 GRANT USAGE ON *.* TO `admin`@`localhost`
 GRANT ALL PRIVILEGES ON `gallery`.* TO `admin`@`localhost` WITH GRANT OPTION
-

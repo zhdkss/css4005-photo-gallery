@@ -20,7 +20,7 @@ Built on the [CSS4005 final-project template](https://github.com/weeebdev-edu/cs
 
 | Area | What is built | Where |
 |---|---|---|
-| Network | VPC `10.80.0.0/16`, public / app / db subnets in `us-east-1a` + `us-east-1b`. The DB is reached only through security-group references, with a NACL as a second layer. One NAT instance and an S3 gateway endpoint. No port 22 anywhere. | [terraform/modules/network](terraform/modules/network), [security](terraform/modules/security) |
+| Network | VPC `10.80.0.0/16`, public / app / db subnets in `ap-southeast-2a` + `ap-southeast-2b` (own AWS account, Sydney). The DB is reached only through security-group references, with a NACL as a second layer. One NAT instance and an S3 gateway endpoint. No port 22 anywhere. | [terraform/modules/network](terraform/modules/network), [security](terraform/modules/security) |
 | Cluster | k3s server and an agent ASG (2–4 nodes, target tracking on CPU). EKS was not used because it does not fit a $25/month cap ([ADR-0001](docs/adr/0001-k3s-instead-of-eks.md)). | [terraform/modules/cluster](terraform/modules/cluster), [scripts/userdata](scripts/userdata) |
 | Workload | Deployment (non-root, read-only FS, probes, zone spreading), HPA at 60 % CPU, PDB, Traefik Ingress behind an HTTPS ALB | [k8s/app](k8s/app) |
 | Database | MySQL 8.0 primary (AZ a) and replica (AZ b) with GTID replication over SSL, the `admin`/`app_rw`/`app_ro` roles, `validate_password` (15 characters + symbol), hourly snapshots and dumps kept 7 days, scripted failover | [terraform/modules/database](terraform/modules/database), [mysql.sh.tftpl](scripts/userdata/mysql.sh.tftpl) |
@@ -82,7 +82,7 @@ Every setting is an environment variable. Any secret can be read from a file ins
 | `SECRET_KEY` | — (required, ≥ 32 chars) | app secret |
 | `DB_URL` / `DB_PASSWORD` | — (required) | `mysql+pymysql://app_rw:${DB_PASSWORD}@mysql:3306/gallery` in the cluster |
 | `CLICKHOUSE_URL` | unset | enables the ClickHouse events table |
-| `STORAGE_BACKEND` / `BUCKET` | `local` / `./data/uploads` | `s3` + `ci-dias-abris-5261-photos` in the cluster |
+| `STORAGE_BACKEND` / `BUCKET` | `local` / `./data/uploads` | `s3` + `ci-dias-abris-5261-photos-syd` in the cluster |
 | `PRESIGN_EXPIRY_SECONDS` | `300` | lifetime of presigned download URLs |
 | `PASSWORD_MIN_LENGTH` / `PASSWORD_REQUIRE_SYMBOL` | `15` / `true` | password policy used by the checker |
 | `APP_NAME` / `APP_OWNER` | `photo-gallery` / — | shown on `/` and `/info` |

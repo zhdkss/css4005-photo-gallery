@@ -5,7 +5,7 @@
 ## Context
 Secrets: DB passwords (admin, app_rw, app_ro, repl, backup, exporter), ClickHouse password,
 SECRET_KEY, k3s join token, Grafana admin. Secrets Manager costs $0.40/secret/month
-(~$4/month here) and is blocked in some Learner Lab setups.
+(~$4/month here, 16 % of the $25 budget).
 
 ## Decision
 - Terraform generates every value with `random_password` (24 chars, ≥2 symbols, variant policy

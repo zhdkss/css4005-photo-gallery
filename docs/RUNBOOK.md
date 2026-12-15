@@ -12,14 +12,16 @@ All commands are run from the repository root. Prefix: `ci-dias-abris-5261`.
 
 1. Root MFA on, an IAM admin user/role with MFA for daily work.
 2. Billing → Budgets: a zero-spend budget (the $25 budget is created by Terraform).
-3. `aws configure` (region `us-east-1`) and check: `aws sts get-caller-identity`.
+3. `aws login --profile final` (or `aws configure`), region `ap-southeast-2`, and check: `aws sts get-caller-identity`.
 4. State bucket:
    ```bash
    terraform -chdir=terraform/bootstrap init
-   terraform -chdir=terraform/bootstrap apply          # creates ci-dias-abris-5261-tfstate
+   terraform -chdir=terraform/bootstrap apply          # creates ci-dias-abris-5261-state
    ```
 5. In `terraform/envs/prod/terraform.tfvars` set `github_repo = "<you>/<repo>"`.
-   Learner Lab: `use_lab_role = true`, `github_repo = ""`.
+   Since 2025 GitHub may put immutable owner/repo IDs in the OIDC `sub`; set `github_repo_ids` too
+   (`<owner>@<owner_id>/<repo>@<repo_id>`, see CloudTrail `AssumeRoleWithWebIdentity` if the first deploy is denied).
+   Learner Lab (development only): `use_lab_role = true`, `github_repo = ""`.
 6. In `k8s/app/configmap.yaml` set `APP_OWNER` to your full name and student ID.
 
 ## 1. Build the platform (timed — R11 reproducibility)
@@ -63,17 +65,17 @@ curl -skI $URL/api/items/1/attachment          # 307 -> presigned S3 URL (X-Amz-
 | 4 Node drill | `scripts/drills/node-drain.sh` |
 | 5 Load test | `k6 run -e URL=$(scripts/alb-url.sh) loadtest/spiky.js` + `scripts/kctl.sh -n photo-gallery get hpa` every 30 s + Grafana/CloudWatch screenshots |
 | 5 Self-healing | `scripts/drills/self-heal.sh` |
-| 6 Storage | `aws s3api get-bucket-versioning / get-bucket-lifecycle-configuration / get-public-access-block / get-bucket-encryption --bucket ci-dias-abris-5261-photos`; presigned URL works, after 300 s returns `AccessDenied: Request has expired`; `aws ec2 describe-snapshots --owner-ids self --filters Name=tag:Project,Values=ci-dias-abris-5261 --query 'Snapshots[].[StartTime,VolumeId,State]' --output table` |
+| 6 Storage | `aws s3api get-bucket-versioning / get-bucket-lifecycle-configuration / get-public-access-block / get-bucket-encryption --bucket ci-dias-abris-5261-photos-syd`; presigned URL works, after 300 s returns `AccessDenied: Request has expired`; `aws ec2 describe-snapshots --owner-ids self --filters Name=tag:Project,Values=ci-dias-abris-5261 --query 'Snapshots[].[StartTime,VolumeId,State]' --output table` |
 | 7 Replication | `scripts/ssm-run.sh mysql-replica "mysql -e 'SHOW REPLICA STATUS\G'"` |
 | 7 Roles | see "Denied actions" below |
 | 7 Password policy | `scripts/ssm-run.sh mysql-primary "mysql -e \"CREATE USER weak@localhost IDENTIFIED BY 'Password1'\""` → ERROR 1819; `curl -sk -X POST $URL/api/admin/check-password -H 'content-type: application/json' -d '{"password":"Password1"}'` |
-| 7 Backups / restore / failover | `aws s3 ls s3://ci-dias-abris-5261-photos/backups/mysql/ --recursive`; `scripts/drills/restore-test.sh`; `scripts/drills/db-failover.sh` |
+| 7 Backups / restore / failover | `aws s3 ls s3://ci-dias-abris-5261-photos-syd/backups/mysql/ --recursive`; `scripts/drills/restore-test.sh`; `scripts/drills/db-failover.sh` |
 | 8 Secrets | `terraform output secret_parameter_names`; `aws ssm describe-parameters --parameter-filters Key=Name,Option=BeginsWith,Values=/ci-dias-abris-5261/ --output table`; on the server: `kubectl -n photo-gallery exec deploy/photo-gallery -- ls -ln /run/secrets/app/`; `scripts/rotate-app-rw.sh` |
 | 9 CI/CD | screenshots: a green run; a run blocked by a check (push a fake `AKIA…` key on a branch → gitleaks fails); the deploy job log |
 | 11 Reproducibility | `time terraform destroy -auto-approve`, then `time terraform apply -auto-approve` |
 | 12 Monitoring | Grafana via SSM port forwarding to the server + `kubectl -n monitoring port-forward svc/monitoring-grafana 3000:80`; CloudWatch dashboard `ci-dias-abris-5261-platform`; alarm firing → resolving: `kubectl -n photo-gallery scale deploy/photo-gallery --replicas=0` (unhealthy-targets + 5xx alarms fire), then `--replicas=2` (OK) |
 | 12 request_id | `curl -skI $URL/api/items \| grep -i x-request-id` → `scripts/trace-request.sh "<id>"` (ALB logs arrive within ~5 min); saved query `ci-dias-abris-5261/follow-one-request_id` |
-| 13 Zone drill | `scripts/drills/zone-failure.sh us-east-1b` |
+| 13 Zone drill | `scripts/drills/zone-failure.sh ap-southeast-2b` |
 | 13 Cost | Billing → Cost Explorer filtered by tag `Project=ci-dias-abris-5261`; Budgets screenshot |
 
 ### Denied actions per role (R7)
