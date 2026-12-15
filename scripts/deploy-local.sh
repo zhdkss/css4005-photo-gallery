@@ -27,8 +27,9 @@ echo "== push"
 # No `docker login`: the Windows credential store rejects the long ECR token of an `aws login` session.
 # A throw-away docker config hands the registry to the ECR credential helper (ships with Docker Desktop),
 # which signs with the current AWS credentials, exported to the environment for this script only.
-DOCKER_CONFIG=$(mktemp -d); export DOCKER_CONFIG
-printf '{"credHelpers":{"%s":"ecr-login"}}' "$REGISTRY" > "$DOCKER_CONFIG/config.json"
+DCFG=$(mktemp -d)
+printf '{"credHelpers":{"%s":"ecr-login"}}' "$REGISTRY" > "$DCFG/config.json"
+DOCKER_CONFIG=$(cygpath -w "$DCFG" 2>/dev/null || echo "$DCFG"); export DOCKER_CONFIG   # docker.exe needs a Windows path
 eval "$(aws configure export-credentials --format env)"
 if aws ecr describe-images --repository-name "$PREFIX/photo-gallery" --image-ids imageTag="$SHA" >/dev/null 2>&1; then
   echo "tag $SHA already in ECR (tags are immutable) - reusing it"
