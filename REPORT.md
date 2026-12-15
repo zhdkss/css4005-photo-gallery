@@ -16,7 +16,7 @@
 | Track | own AWS account (Free plan with credits, `use_lab_role = false`: every VM uses its own least-privilege role, §8; CI deploys through GitHub OIDC) |
 | Region / zones | `ap-southeast-2` (Sydney), zones `ap-southeast-2a`, `ap-southeast-2b` — the account is region-scoped (an SCP allows only this region) |
 | Repository | https://github.com/zhdkss/css4005-photo-gallery (public) |
-| Live site | https://ci-dias-abris-5261-alb-885351228.ap-southeast-2.elb.amazonaws.com (self-signed certificate, ADR-0004) — kept running until the defense on 2026-12-18, destroyed afterwards |
+| Live site | https://ci-dias-abris-5261-alb-885351228.ap-southeast-2.elb.amazonaws.com (self-signed certificate, ADR-0004) — kept running through the defense (2026-12-18), destroyed after 2026-12-19 |
 | Submission date | 2026-12-18 (exam, 12:00–15:00) |
 
 ## 1. Variant applied
@@ -796,7 +796,7 @@ List API, [pricing-ap-southeast-2.txt](evidence/pricing-ap-southeast-2.txt)):
 
 24/7 the platform would cost **≈ $156/month — six times the $25 cap** (Sydney is ~25 % dearer than us-east-1, where the
 same table gives ≈ $127). The operating model is therefore "run only while it is evaluated": deployed 2026-12-15 13:38 UTC, kept
-up for the defense, destroyed after it on 2026-12-18 — ≈ 69 h × $0.214 ≈ **$15**, inside the $25 budget; the account's
+up for the defense and destroyed after 2026-12-19 — ≈ 106 h × $0.214 ≈ **$23**, still inside the $25 budget; the account's
 promotional credits pay for it. The `ci-dias-abris-5261-monthly-25usd` budget (50/80/100 % actual, 100 % forecast → SNS) watches
 the real figure.
 
@@ -812,7 +812,7 @@ IPv4 ×3 10.95 — **$122.13/month**), which validates the method used for the S
 ![AWS Pricing Calculator estimate (us-east-1)](evidence/screenshots/pricing-calculator.jpg)
 
 **Optimizations** (≥ 3):
-1. **Run only while evaluated / teardown between sessions** (the operating model) — 24/7 ≈ $156 → ≈ $15 for this project.
+1. **Run only while evaluated / teardown between sessions** (the operating model) — 24/7 ≈ $156 → ≈ $23 for this project.
 2. **Merge ClickHouse onto the replica VM** (or run it as a pod with a PVC): −$19/mo.
 3. **Compute Savings Plan / Spot for agents** (agents are stateless, ASG replaces them): Spot ≈ −60 % on agents, −$23/mo.
 4. **Drop the second ALB-AZ public IPv4 / use IPv6-only egress where possible** and shut down the NAT outside sessions.
@@ -820,7 +820,7 @@ IPv4 ×3 10.95 — **$122.13/month**), which validates the method used for the S
 
 **Teardown**
 
-This account's platform stays up until the defense (2026-12-18) and is destroyed right after it:
+This account's platform stays up through the defense (2026-12-18) and is destroyed after 2026-12-19:
 `terraform -chdir=terraform/envs/prod destroy`, then the state bucket (`terraform/bootstrap`). That the code tears everything down
 cleanly was proven in the development account ([teardown-run2.txt](evidence/teardown-run2.txt)): **122 resources destroyed in one
 pass (4 min 49 s)**, afterwards 0 instances, volumes, snapshots, VPCs, load balancers, SSM parameters and ECR repositories; the
