@@ -5,8 +5,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 PREFIX="${PREFIX:-ci-dias-abris-5261}"; ROLE="${ROLE:-mysql-primary}"
 mkdir -p ../evidence
-./ssm-run.sh "$ROLE" "set -euo pipefail; export AWS_DEFAULT_REGION=us-east-1
-B=$PREFIX-photos
+./ssm-run.sh "$ROLE" "set -euo pipefail; export AWS_DEFAULT_REGION=ap-southeast-2
+B=${PHOTOS_BUCKET:-$PREFIX-photos-syd}
 KEY=\$(aws s3api list-objects-v2 --bucket \$B --prefix backups/mysql/ --query 'sort_by(Contents,&LastModified)[-1].Key' --output text)
 echo \"backup: s3://\$B/\$KEY\"
 T0=\$(date +%s.%N)

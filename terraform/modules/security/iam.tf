@@ -237,13 +237,15 @@ data "aws_iam_openid_connect_provider" "github" {
 }
 
 locals {
-  oidc_arn = local.create && var.github_repo != "" ? (
+  # ci_enabled is known at plan time; the provider ARN is not (count must not depend on it)
+  ci_enabled = local.create && var.github_repo != ""
+  oidc_arn = local.ci_enabled ? (
     var.create_github_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn : data.aws_iam_openid_connect_provider.github[0].arn
   ) : ""
 }
 
 data "aws_iam_policy_document" "ci_trust" {
-  count = local.oidc_arn != "" ? 1 : 0
+  count = local.ci_enabled ? 1 : 0
   statement {
     actions = ["sts:AssumeRoleWithWebIdentity"]
     principals {
@@ -264,14 +266,14 @@ data "aws_iam_policy_document" "ci_trust" {
 }
 
 resource "aws_iam_role" "ci" {
-  count                = local.oidc_arn != "" ? 1 : 0
+  count                = local.ci_enabled ? 1 : 0
   name                 = "${var.prefix}-role-github-ci"
   assume_role_policy   = data.aws_iam_policy_document.ci_trust[0].json
   max_session_duration = 3600
 }
 
 resource "aws_iam_role_policy" "ci" {
-  count  = length(aws_iam_role.ci)
+  count  = local.ci_enabled ? 1 : 0
   name   = "${var.prefix}-policy-ci"
   role   = aws_iam_role.ci[0].id
   policy = data.aws_iam_policy_document.ci.json

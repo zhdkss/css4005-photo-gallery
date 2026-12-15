@@ -14,7 +14,7 @@ SHA=$(git rev-parse HEAD)
   || { echo "commit app/ and k8s/app changes first: the image tag is the commit SHA" >&2; exit 1; }
 
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
-REGION="${AWS_DEFAULT_REGION:-us-east-1}"
+REGION="${AWS_DEFAULT_REGION:-ap-southeast-2}"
 REGISTRY="$ACCOUNT.dkr.ecr.$REGION.amazonaws.com"
 IMAGE="$REGISTRY/$PREFIX/photo-gallery:$SHA"
 
@@ -31,10 +31,11 @@ else
   docker push -q "$IMAGE"
 fi
 
-echo "== manifests -> s3://$PREFIX-photos/deploy/$SHA/"
+PHOTOS="${PHOTOS_BUCKET:-$PREFIX-photos-syd}"
+echo "== manifests -> s3://$PHOTOS/deploy/$SHA/"
 TMP=$(mktemp -d .deploy.XXXX); trap 'rm -rf "$TMP"' EXIT
 kubectl kustomize k8s/app | sed -e "s#IMAGE_PLACEHOLDER#$IMAGE#" -e "s#GIT_SHA_PLACEHOLDER#$SHA#" > "$TMP/manifests.yaml"
-aws s3 cp "$TMP/manifests.yaml" "s3://$PREFIX-photos/deploy/$SHA/manifests.yaml" --sse AES256 --no-progress >/dev/null
+aws s3 cp "$TMP/manifests.yaml" "s3://$PHOTOS/deploy/$SHA/manifests.yaml" --sse AES256 --no-progress >/dev/null
 
 echo "== deploy-app.sh $SHA"
 scripts/ssm-run.sh k3s-server "/usr/local/sbin/deploy-app.sh $SHA"

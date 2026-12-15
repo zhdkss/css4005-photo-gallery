@@ -11,9 +11,9 @@ terraform {
   # terraform/bootstrap. The state contains generated passwords, so it is never
   # committed and the bucket is reachable only with the operator's credentials.
   backend "s3" {
-    bucket       = "ci-dias-abris-5261-tfstate"
+    bucket       = "ci-dias-abris-5261-state"
     key          = "prod/terraform.tfstate"
-    region       = "us-east-1"
+    region       = "ap-southeast-2"
     encrypt      = true
     use_lockfile = true
   }

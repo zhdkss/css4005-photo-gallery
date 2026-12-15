@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 env:
-  AWS_REGION: us-east-1
+  AWS_REGION: ap-southeast-2
   PREFIX: ci-dias-abris-5261
   ECR_REPOSITORY: ci-dias-abris-5261/photo-gallery
   TRIVY_IMAGE: aquasec/trivy:0.76.1
@@ -167,7 +167,7 @@ jobs:
             | sed -e "s#IMAGE_PLACEHOLDER#${{ needs.build-scan-push.outputs.image }}#" \
                   -e "s#GIT_SHA_PLACEHOLDER#${{ github.sha }}#" > manifests.yaml
           grep -q "image: .*:${{ github.sha }}" manifests.yaml
-          aws s3 cp manifests.yaml "s3://$PREFIX-photos/deploy/${{ github.sha }}/manifests.yaml" --sse AES256
+          aws s3 cp manifests.yaml "s3://$PREFIX-photos-syd/deploy/${{ github.sha }}/manifests.yaml" --sse AES256
       - name: Rolling update on the cluster (fails if readiness probes never pass)
         run: scripts/ssm-run.sh k3s-server "/usr/local/sbin/deploy-app.sh ${{ github.sha }}"
       - name: Smoke test through the ALB

@@ -13,8 +13,8 @@ data:
   # the failover script re-points it at the promoted replica.
   DB_URL: "mysql+pymysql://app_rw:${DB_PASSWORD}@mysql.photo-gallery.svc.cluster.local:3306/gallery"
   STORAGE_BACKEND: "s3"
-  BUCKET: "ci-dias-abris-5261-photos"
-  AWS_DEFAULT_REGION: "us-east-1"
+  BUCKET: "ci-dias-abris-5261-photos-syd"
+  AWS_DEFAULT_REGION: "ap-southeast-2"
   PRESIGN_EXPIRY_SECONDS: "300"
   PASSWORD_MIN_LENGTH: "15"        # variant password_min_length
   PASSWORD_REQUIRE_SYMBOL: "true"  # variant password_require_symbol

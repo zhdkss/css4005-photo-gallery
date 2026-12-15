@@ -10,7 +10,7 @@
 #   scripts/lab-buckets.sh delete-state    # last step: the remote-state bucket
 set -euo pipefail
 PREFIX="${PREFIX:-ci-dias-abris-5261}"
-REGION="${AWS_REGION:-us-east-1}"
+REGION="${AWS_REGION:-ap-southeast-2}"
 
 create() {
   for b in "$PREFIX-tfstate" "$PREFIX-photos" "$PREFIX-logs"; do

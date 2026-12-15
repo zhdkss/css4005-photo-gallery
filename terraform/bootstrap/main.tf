@@ -16,7 +16,7 @@ variable "prefix" {
 
 variable "region" {
   type    = string
-  default = "us-east-1"
+  default = "ap-southeast-2"
 }
 
 provider "aws" {
@@ -32,13 +32,13 @@ variable "create_bucket" {
 
 resource "aws_s3_bucket" "state" {
   count         = var.create_bucket ? 1 : 0
-  bucket        = "${var.prefix}-tfstate"
+  bucket        = "${var.prefix}-state"
   force_destroy = false
 }
 
 data "aws_s3_bucket" "state" {
   count  = var.create_bucket ? 0 : 1
-  bucket = "${var.prefix}-tfstate"
+  bucket = "${var.prefix}-state"
 }
 
 locals {

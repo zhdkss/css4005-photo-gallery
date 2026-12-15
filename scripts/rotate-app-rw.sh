@@ -23,7 +23,7 @@ PY
 aws ssm put-parameter --name "/$PREFIX/db/app_rw_pending" --type SecureString --value "$NEW" --overwrite >/dev/null
 echo "[1/4] pending password stored in SSM"
 
-./ssm-run.sh mysql-primary "PW=\$(aws ssm get-parameter --with-decryption --name /$PREFIX/db/app_rw_pending --query Parameter.Value --output text --region us-east-1); \
+./ssm-run.sh mysql-primary "PW=\$(aws ssm get-parameter --with-decryption --name /$PREFIX/db/app_rw_pending --query Parameter.Value --output text --region ap-southeast-2); \
   mysql -e \"ALTER USER 'app_rw'@'$HOSTPAT' IDENTIFIED BY '\$PW' RETAIN CURRENT PASSWORD\" && echo dual-password active"
 echo "[2/4] primary accepts old and new password"
 

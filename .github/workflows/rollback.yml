@@ -14,7 +14,7 @@ permissions:
   id-token: write
 
 env:
-  AWS_REGION: us-east-1
+  AWS_REGION: ap-southeast-2
   PREFIX: ci-dias-abris-5261
 
 jobs:

@@ -5,11 +5,11 @@
 set -euo pipefail
 PREFIX="${PREFIX:-ci-dias-abris-5261}"
 RID="$1"
-echo "== ALB access log (s3://$PREFIX-logs/alb/, last 2 h) =="
+echo "== ALB access log (s3://${LOGS_BUCKET:-$PREFIX-logs-syd}/alb/, last 2 h) =="
 TODAY=$(date -u +%Y/%m/%d)
-for key in $(aws s3api list-objects-v2 --bucket "$PREFIX-logs" --prefix "alb/AWSLogs/" \
+for key in $(aws s3api list-objects-v2 --bucket "${LOGS_BUCKET:-$PREFIX-logs-syd}" --prefix "alb/AWSLogs/" \
       --query "Contents[?contains(Key, '$TODAY')]|sort_by(@,&LastModified)[-24:].Key" --output text); do
-  aws s3 cp "s3://$PREFIX-logs/$key" - | gunzip | grep -F "$RID" || true
+  aws s3 cp "s3://${LOGS_BUCKET:-$PREFIX-logs-syd}/$key" - | gunzip | grep -F "$RID" || true
 done
 echo "== app logs (/$PREFIX/k8s/app, Logs Insights) =="
 QID=$(aws logs start-query --log-group-name "/$PREFIX/k8s/app" \

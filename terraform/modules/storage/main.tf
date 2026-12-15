@@ -4,6 +4,11 @@
 
 variable "prefix" { type = string }
 variable "backup_retention_days" { type = number }
+variable "bucket_suffix" {
+  description = "Appended to the bucket names (S3 names are global; a deleted name is not released at once)"
+  type        = string
+  default     = ""
+}
 
 variable "create_buckets" {
   description = "false = the two buckets already exist (AWS Academy Learner Lab: an SCP denies s3:GetBucketObjectLockConfiguration, which the aws_s3_bucket resource always reads). Create them first with scripts/lab-buckets.sh."
@@ -15,24 +20,24 @@ data "aws_elb_service_account" "this" {}
 
 resource "aws_s3_bucket" "photos" {
   count         = var.create_buckets ? 1 : 0
-  bucket        = "${var.prefix}-photos"
+  bucket        = "${var.prefix}-photos${var.bucket_suffix}"
   force_destroy = true # lab project: `terraform destroy` must leave nothing behind
 }
 
 resource "aws_s3_bucket" "logs" {
   count         = var.create_buckets ? 1 : 0
-  bucket        = "${var.prefix}-logs"
+  bucket        = "${var.prefix}-logs${var.bucket_suffix}"
   force_destroy = true
 }
 
 data "aws_s3_bucket" "photos" {
   count  = var.create_buckets ? 0 : 1
-  bucket = "${var.prefix}-photos"
+  bucket = "${var.prefix}-photos${var.bucket_suffix}"
 }
 
 data "aws_s3_bucket" "logs" {
   count  = var.create_buckets ? 0 : 1
-  bucket = "${var.prefix}-logs"
+  bucket = "${var.prefix}-logs${var.bucket_suffix}"
 }
 
 locals {

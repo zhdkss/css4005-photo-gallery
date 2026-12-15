@@ -10,7 +10,7 @@ set -euo pipefail
 UD=$(ls /var/lib/cloud/instance/scripts/part-* /var/lib/cloud/instance/user-data.txt 2>/dev/null | head -1)
 S=$(mktemp)
 sed -n "1,/^param()/p" "$UD" > "$S"
-echo "until curl -s -m 5 -o /dev/null http://us-east-1.ec2.archive.ubuntu.com/ubuntu/dists/noble/InRelease; do sleep 5; done; apt-get update -y" >> "$S"
+echo "until curl -s -m 5 -o /dev/null http://ap-southeast-2.ec2.archive.ubuntu.com/ubuntu/dists/noble/InRelease; do sleep 5; done; apt-get update -y" >> "$S"
 sed -n "/^# ---------- exporters/,\$p" "$UD" >> "$S"
 bash "$S"; rc=$?; rm -f "$S"
 systemctl list-timers --no-pager | grep -E "mysql|ebs"

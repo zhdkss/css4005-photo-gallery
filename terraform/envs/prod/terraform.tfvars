@@ -21,8 +21,8 @@ alert_5xx_per_min       = 5
 backup_retention_days   = 7
 
 # ---- platform ----
-region          = "us-east-1"
-azs             = ["us-east-1a", "us-east-1b"]
+region          = "ap-southeast-2" # the AWS account is a region-scoped project (SCP allows only Sydney)
+azs             = ["ap-southeast-2a", "ap-southeast-2b"]
 node_cpu_target = 70 # ASG target, below the 80 % alarm
 
 server_instance_type     = "t3.small"
@@ -31,8 +31,9 @@ agent_min                = 2
 agent_max                = 4
 mysql_instance_type      = "t3.micro"
 clickhouse_instance_type = "t3.small"
-nat_instance_type        = "t4g.nano"
+nat_instance_type        = "t4g.micro" # Free plan allows only Free-Tier instance types
 
-use_lab_role                = true # AWS Academy Learner Lab: VMs use LabInstanceProfile, DLM uses LabRole, no IAM roles created
-github_repo                 = ""   # Learner Lab cannot create the OIDC role; CI uses lab session keys (own account: "zhdkss/css4005-photo-gallery")
-create_github_oidc_provider = false
+bucket_suffix               = "-syd"                         # "-photos"/"-logs" names are still held after the Learner Lab runs
+use_lab_role                = false                          # own AWS account: least-privilege instance roles, DLM role and AWS Budget are created
+github_repo                 = "zhdkss/css4005-photo-gallery" # GitHub Actions deploys through an OIDC role (no stored keys)
+create_github_oidc_provider = true

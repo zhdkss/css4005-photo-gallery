@@ -64,6 +64,11 @@ variable "mysql_instance_type" { type = string }
 variable "clickhouse_instance_type" { type = string }
 variable "nat_instance_type" { type = string }
 
+variable "bucket_suffix" {
+  type    = string
+  default = ""
+}
+
 variable "use_lab_role" {
   type    = bool
   default = false

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Zone failure drill: take one AZ out of the cluster.
-#   scripts/drills/zone-failure.sh us-east-1a
+#   scripts/drills/zone-failure.sh ap-southeast-2a
 # 1) cordon + drain every node in the zone, 2) remove the zone's app subnet from
 # the agent ASG so no new node lands there, 3) probe the site the whole time,
 # 4) restore. User-visible impact = failed probes in evidence/probe-zone-*.csv.

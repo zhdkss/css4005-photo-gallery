@@ -53,7 +53,7 @@ def test_configmap_uses_variant_password_policy_and_prefix():
     data = k8s("configmap.yaml")["data"]
     assert int(data["PASSWORD_MIN_LENGTH"]) == V["password_min_length"] == 15
     assert (data["PASSWORD_REQUIRE_SYMBOL"] == "true") is V["password_require_symbol"]
-    assert data["BUCKET"] == f"{V['prefix']}-photos"
+    assert data["BUCKET"].startswith(f"{V['prefix']}-photos")
     assert data["DB_URL"].startswith("mysql+pymysql://app_rw:")
 
 

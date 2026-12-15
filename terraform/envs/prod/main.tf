@@ -22,6 +22,7 @@ module "storage" {
   source                = "../../modules/storage"
   prefix                = var.prefix
   backup_retention_days = var.backup_retention_days
+  bucket_suffix         = var.bucket_suffix
   create_buckets        = !var.use_lab_role # Learner Lab: buckets come from scripts/lab-buckets.sh
 }
 
