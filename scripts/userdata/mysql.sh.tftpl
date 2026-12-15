@@ -17,6 +17,14 @@ BUCKET="${bucket}"
 export AWS_DEFAULT_REGION="${region}"
 export DEBIAN_FRONTEND=noninteractive
 
+# 1 GiB swap: t3.micro has 909 MiB; mysqld (256M buffer pool + per-connection buffers + performance_schema)
+# grew to 500 MiB and was OOM-killed on 2026-12-15 (30 s of failed /readyz). swappiness 10 = last resort only.
+if [ ! -f /swapfile ]; then
+  fallocate -l 1G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+  echo '/swapfile none swap defaults 0 0' >> /etc/fstab
+  sysctl -w vm.swappiness=10 && echo 'vm.swappiness=10' > /etc/sysctl.d/90-swap.conf
+fi
+
 # Private subnet: wait until the NAT instance forwards traffic. Without this a VM
 # that boots first gets an empty package index (apt-get update only warns) and
 # the later apt-get install of universe packages fails.

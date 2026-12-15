@@ -1,0 +1,27 @@
+== 2026-12-15T20:48:54+05:00 starting the old primary i-05fb9d1e833eb1a8a
+== 2026-12-15T20:51:47+05:00 old primary follows 10.80.21.10 (read-only)
+
+           Replica_IO_Running: Yes
+          Replica_SQL_Running: Yes
+        Seconds_Behind_Source: 0
+== 2026-12-15T20:53:04+05:00 write freeze: 10.80.21.10 read-only, promote 10.80.20.10
+           Replica_IO_Running: Yes
+          Replica_SQL_Running: Yes
+        Seconds_Behind_Source: 0
+@@hostname	@@read_only
+ip-10-80-20-10	0
+
+endpointslice.discovery.k8s.io/mysql-vm patched
+
+== 2026-12-15T20:54:54+05:00 10.80.21.10 follows 10.80.20.10 again
+
+           Replica_IO_Running: Yes
+          Replica_SQL_Running: Yes
+        Seconds_Behind_Source: 0
+write freeze (failback): 110 s
+probe of /readyz during the failback: 191 requests, 0 failed
+
+# after the switch: POST /api/items -> HTTP 500 (pooled app_rw connections still on 10.80.21.10, now super_read_only: ERROR 1290)
+# fix: KILL the 4 app_rw connections on 10.80.21.10 -> pool reconnects through the Service -> POST x4: 201 201 201 201
+# (the script now does this in step 2)
+# final state: primary 10.80.20.10 read_only=0, replica 10.80.21.10 super_read_only=1, Source_Host 10.80.20.10, IO/SQL Yes, lag 0, 11 822 rows on both

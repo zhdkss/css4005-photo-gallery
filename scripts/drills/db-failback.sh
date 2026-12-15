@@ -4,6 +4,8 @@
 #  2. short write freeze: promoted node read-only, wait for 0 lag, promote the old primary again
 #  3. re-point the k8s "mysql" EndpointSlice back, turn the other node into the replica again
 # Measures the write freeze; /readyz is probed the whole time.
+# Found on the first run (2026-12-15): writes failed with HTTP 500 after the switch until the
+# app_rw connections on the demoted node were killed — now step 2 does that.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PREFIX="${PREFIX:-ci-dias-abris-5261}"; PRIMARY_IP="${PRIMARY_IP:-10.80.20.10}"; REPLICA_IP="${REPLICA_IP:-10.80.21.10}"
@@ -35,6 +37,9 @@ sleep 3; lag mysql-primary
 ./ssm-run.sh mysql-primary "mysql -e \"STOP REPLICA; RESET REPLICA ALL; SET PERSIST super_read_only=OFF; SET PERSIST read_only=OFF; SELECT @@hostname, @@read_only\"" | grep -v '^SSM'
 $K -n photo-gallery patch endpointslice mysql-vm --type=json \
   -p "[{\"op\":\"replace\",\"path\":\"/endpoints/0/addresses/0\",\"value\":\"$PRIMARY_IP\"}]"
+# Pooled app connections still point at the demoted node through kube-proxy conntrack and
+# get ERROR 1290 (read-only) on writes: drop them so the pool reconnects through the Service.
+./ssm-run.sh mysql-replica "for id in \$(mysql -NBe \"SELECT id FROM information_schema.processlist WHERE user='app_rw'\"); do mysql -e \"KILL \$id\"; done" || true
 until curl -skf -o /dev/null "$URL/readyz"; do sleep 1; done
 T1=$(date +%s)
 

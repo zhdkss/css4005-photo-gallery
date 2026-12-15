@@ -1,0 +1,40 @@
+== before
+NAME              STATUS   ROLES                  AGE    VERSION         ZONE
+ip-10-80-10-10    Ready    control-plane,master   102m   v1.33.13+k3s2   ap-southeast-2a
+ip-10-80-10-13    Ready    <none>                 97m    v1.33.13+k3s2   ap-southeast-2a
+ip-10-80-11-230   Ready    <none>                 38m    v1.33.13+k3s2   ap-southeast-2b
+
+NAME                            READY   STATUS    RESTARTS   AGE     IP           NODE              NOMINATED NODE   READINESS GATES
+photo-gallery-d6c764744-bjpvv   1/1     Running   0          4m6s    10.42.8.22   ip-10-80-11-230   <none>           <none>
+photo-gallery-d6c764744-psrrw   1/1     Running   0          3m52s   10.42.4.32   ip-10-80-10-13    <none>           <none>
+
+node/ip-10-80-11-230 cordoned
+
+node/ip-10-80-11-230 already cordoned
+evicting pod photo-gallery/photo-gallery-d6c764744-bjpvv
+evicting pod kube-system/traefik-85dfb5847c-vzpfv
+evicting pod kube-system/helm-install-traefik-rtlr4
+pod/helm-install-traefik-rtlr4 evicted
+pod/traefik-85dfb5847c-vzpfv evicted
+pod/photo-gallery-d6c764744-bjpvv evicted
+node/ip-10-80-11-230 drained
+
+Warning: ignoring DaemonSet-managed Pods: logging/fluent-bit-gmt8s, monitoring/monitoring-prometheus-node-exporter-bcl98
+== zone ap-southeast-2b drained in 75 s
+== during
+NAME              STATUS                     ROLES                  AGE    VERSION         ZONE
+ip-10-80-10-10    Ready                      control-plane,master   105m   v1.33.13+k3s2   ap-southeast-2a
+ip-10-80-10-13    Ready                      <none>                 100m   v1.33.13+k3s2   ap-southeast-2a
+ip-10-80-11-230   Ready,SchedulingDisabled   <none>                 41m    v1.33.13+k3s2   ap-southeast-2b
+
+NAME                            READY   STATUS    RESTARTS   AGE    IP           NODE             NOMINATED NODE   READINESS GATES
+photo-gallery-d6c764744-flmdx   1/1     Running   0          111s   10.42.4.33   ip-10-80-10-13   <none>           <none>
+photo-gallery-d6c764744-psrrw   1/1     Running   0          7m2s   10.42.4.32   ip-10-80-10-13   <none>           <none>
+
+NAME            REFERENCE                  TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+photo-gallery   Deployment/photo-gallery   cpu: 5%/60%   2         8         2          93m
+
+probe: 137 requests, 0 failed, longest outage 0s
+== restore
+node/ip-10-80-11-230 uncordoned
+

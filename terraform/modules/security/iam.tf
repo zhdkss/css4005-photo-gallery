@@ -188,11 +188,39 @@ resource "aws_iam_role_policy" "vm" {
   policy = each.value
 }
 
-# Session Manager instead of SSH (no port 22 anywhere).
-resource "aws_iam_role_policy_attachment" "ssm_core" {
-  for_each   = aws_iam_role.vm
-  role       = each.value.name
-  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+# Session Manager / Run Command instead of SSH (no port 22 anywhere).
+# Not the managed AmazonSSMManagedInstanceCore: it also allows ssm:GetParameter(s) on "*", and the
+# aws/ssm key decrypts for any principal of the account through SSM — with it every VM could read
+# every secret, whatever the path-scoped statements above say (found by a live deny test, 2026-12-15).
+# Below: the same agent actions minus GetParameter(s).
+data "aws_iam_policy_document" "ssm_agent" {
+  statement {
+    sid = "SsmAgentCore"
+    actions = [
+      "ssm:DescribeAssociation", "ssm:GetDeployablePatchSnapshotForInstance", "ssm:GetDocument",
+      "ssm:DescribeDocument", "ssm:GetManifest", "ssm:ListAssociations", "ssm:ListInstanceAssociations",
+      "ssm:PutInventory", "ssm:PutComplianceItems", "ssm:PutConfigurePackageResult",
+      "ssm:UpdateAssociationStatus", "ssm:UpdateInstanceAssociationStatus", "ssm:UpdateInstanceInformation",
+    ]
+    resources = ["*"]
+  }
+  statement {
+    sid       = "SessionAndRunCommandChannels"
+    actions   = ["ssmmessages:CreateControlChannel", "ssmmessages:CreateDataChannel", "ssmmessages:OpenControlChannel", "ssmmessages:OpenDataChannel"]
+    resources = ["*"]
+  }
+  statement {
+    sid       = "RunCommandMessages"
+    actions   = ["ec2messages:AcknowledgeMessage", "ec2messages:DeleteMessage", "ec2messages:FailMessage", "ec2messages:GetEndpoint", "ec2messages:GetMessages", "ec2messages:SendReply"]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_role_policy" "ssm_agent" {
+  for_each = aws_iam_role.vm
+  name     = "${var.prefix}-policy-ssm-agent"
+  role     = each.value.name
+  policy   = data.aws_iam_policy_document.ssm_agent.json
 }
 
 resource "aws_iam_instance_profile" "vm" {

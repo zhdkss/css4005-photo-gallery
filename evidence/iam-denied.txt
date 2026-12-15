@@ -1,0 +1,50 @@
+# Live IAM checks with the VMs' own instance roles (AWS CLI on the VM via SSM Run Command), 2026-12-15T16:09:40Z
+# (a first run at 16:05 UTC showed ALLOWED for db/admin, db/repl from the node role and app/secret_key from the db role:
+#  AmazonSSMManagedInstanceCore grants ssm:GetParameter on *; replaced by an agent-only policy — REPORT §8/§10)
+
+## role ci-dias-abris-5261-role-node (k3s server)
+$ aws ssm get-parameter --with-decryption --name /ci-dias-abris-5261/db/app_rw --query Parameter.Version
+ALLOWED
+$ aws ssm get-parameter --with-decryption --name /ci-dias-abris-5261/app/secret_key --query Parameter.Version
+ALLOWED
+$ aws ssm get-parameter --with-decryption --name /ci-dias-abris-5261/db/admin
+because no identity-based policy allows the ssm:GetParameter action is not authorized to perform: ssm:GetParameter 
+$ aws ssm get-parameter --with-decryption --name /ci-dias-abris-5261/db/repl
+because no identity-based policy allows the ssm:GetParameter action is not authorized to perform: ssm:GetParameter 
+$ aws s3 ls s3://ci-dias-abris-5261-photos-syd/items/ --page-size 1
+ALLOWED
+$ aws s3 ls s3://ci-dias-abris-5261-photos-syd/backups/mysql/
+because no identity-based policy allows the s3:ListBucket action is not authorized to perform: s3:ListBucket 
+$ aws s3 cp s3://ci-dias-abris-5261-logs-syd/alb/x /dev/null
+(403) Forbidden 
+$ aws ec2 describe-instances
+because no identity-based policy allows the ec2:DescribeInstances action is not authorized to perform: ec2:DescribeInstances 
+$ aws iam list-users
+because no identity-based policy allows the iam:ListUsers action is not authorized to perform: iam:ListUsers 
+
+
+## role ci-dias-abris-5261-role-db (mysql-replica)
+$ aws ssm get-parameter --with-decryption --name /ci-dias-abris-5261/db/backup --query Parameter.Version
+ALLOWED
+$ aws ssm get-parameter --with-decryption --name /ci-dias-abris-5261/app/secret_key
+because no identity-based policy allows the ssm:GetParameter action is not authorized to perform: ssm:GetParameter 
+$ aws ssm get-parameter --with-decryption --name /ci-dias-abris-5261/k3s/token
+because no identity-based policy allows the ssm:GetParameter action is not authorized to perform: ssm:GetParameter 
+$ aws s3 ls s3://ci-dias-abris-5261-photos-syd/backups/mysql/ --page-size 1
+ALLOWED
+$ aws s3 ls s3://ci-dias-abris-5261-photos-syd/items/
+because no identity-based policy allows the s3:ListBucket action is not authorized to perform: s3:ListBucket 
+$ aws ecr describe-repositories
+because no identity-based policy allows the ecr:DescribeRepositories action is not authorized to perform: ecr:DescribeRepositories 
+$ aws cloudwatch put-metric-data --namespace ci-dias-abris-5261/MySQL --metric-name DrillTest --value 1
+ALLOWED
+$ aws cloudwatch put-metric-data --namespace Other/Namespace --metric-name DrillTest --value 1
+because no identity-based policy allows the cloudwatch:PutMetricData action is not authorized to perform: cloudwatch:PutMetricData 
+
+
+## role ci-dias-abris-5261-role-nat
+$ aws ssm get-parameter --with-decryption --name /ci-dias-abris-5261/k3s/token
+because no identity-based policy allows the ssm:GetParameter action is not authorized to perform: ssm:GetParameter 
+$ aws s3 ls s3://ci-dias-abris-5261-photos-syd/
+because no identity-based policy allows the s3:ListBucket action is not authorized to perform: s3:ListBucket 
+

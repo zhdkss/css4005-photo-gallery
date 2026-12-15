@@ -1,26 +1,15 @@
-$ deploy-app.sh 7e29a496d7718cd8003a0dba1f3927b548ef5ef0   (2026-12-05T15:01:57Z)
-Completed 6.2 KiB/6.2 KiB (98.3 KiB/s) with 1 file(s) remainingdownload: s3://ci-dias-abris-5261-photos/deploy/7e29a496d7718cd8003a0dba1f3927b548ef5ef0/manifests.yaml to ../../../../tmp/manifests.yaml
-secret/ecr-pull configured
-ecr-pull refreshed 2026-12-05T15:02:12+00:00
-configmap/photo-gallery-config unchanged
-service/photo-gallery unchanged
-deployment.apps/photo-gallery configured
-poddisruptionbudget.policy/photo-gallery configured
-horizontalpodautoscaler.autoscaling/photo-gallery unchanged
-servicemonitor.monitoring.coreos.com/photo-gallery unchanged
-ingress.networking.k8s.io/photo-gallery unchanged
-deployment.apps/photo-gallery annotated
-Waiting for deployment "photo-gallery" rollout to finish: 1 old replicas are pending termination...
-Waiting for deployment "photo-gallery" rollout to finish: 1 old replicas are pending termination...
-deployment "photo-gallery" successfully rolled out
-REVISION  CHANGE-CAUSE
-1         deploy db7bb76ac3fd594dcdb379cb447ca238221c9bee
-2         deploy db7bb76ac3fd594dcdb379cb447ca238221c9bee
-3         deploy 7e29a496d7718cd8003a0dba1f3927b548ef5ef0
+GitHub Actions run 49573547296 (push 893b930 to main), job deploy — https://github.com/zhdkss/css4005-photo-gallery/actions/runs/49573547296
 
-NAME                             READY   STATUS        RESTARTS        AGE     IP           NODE              NOMINATED NODE   READINESS GATES
-photo-gallery-756f67b96b-z9zfc   1/1     Terminating   0               4m53s   10.42.2.5    ip-10-80-10-171   <none>           <none>
-photo-gallery-756f67b96b-zvktt   1/1     Terminating   2 (5m20s ago)   18m     10.42.1.9    ip-10-80-11-216   <none>           <none>
-photo-gallery-c54c4bcb8-pvxf9    1/1     Running       0               18s     10.42.1.12   ip-10-80-11-216   <none>           <none>
-photo-gallery-c54c4bcb8-zjlw6    1/1     Running       0               8s      10.42.2.7    ip-10-80-10-171   <none>           <none>
-
+2026-12-15T15:18:46.0676133Z Assuming role with OIDC
+2026-12-15T15:18:46.7125920Z Authenticated as assumedRoleId <id>:GitHubActions
+2026-12-15T15:18:53.8291611Z upload: ./manifests.yaml to s3://ci-dias-abris-5261-photos-syd/deploy/893b930d8ec457289631eebc535ead54d9c873ae/manifests.yaml
+2026-12-15T15:19:42.0733997Z deployment.apps/photo-gallery configured
+2026-12-15T15:19:42.0737245Z deployment.apps/photo-gallery annotated
+2026-12-15T15:19:42.0737723Z Waiting for deployment spec update to be observed...
+2026-12-15T15:19:42.0738363Z Waiting for deployment "photo-gallery" rollout to finish: 1 out of 2 new replicas have been updated...
+2026-12-15T15:19:42.0739206Z Waiting for deployment "photo-gallery" rollout to finish: 1 out of 2 new replicas have been updated...
+2026-12-15T15:19:42.0740005Z Waiting for deployment "photo-gallery" rollout to finish: 1 out of 2 new replicas have been updated...
+2026-12-15T15:19:42.0740805Z Waiting for deployment "photo-gallery" rollout to finish: 1 old replicas are pending termination...
+2026-12-15T15:19:42.0741585Z Waiting for deployment "photo-gallery" rollout to finish: 1 old replicas are pending termination...
+2026-12-15T15:19:42.0742208Z deployment "photo-gallery" successfully rolled out
+2026-12-15T15:19:45.5447902Z {"app":"Photo Gallery","owner":"Dias Abris (S23067703)","version":"893b930d8ec457289631eebc535ead54d9c873ae","git_sha":"893b930d8ec457289631eebc535ead54d9c873ae","hostname":"photo-gallery-d6c764744-psrrw","db_engine":"mysql","storage_backend":"s3","analytics":true}

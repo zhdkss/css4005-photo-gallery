@@ -127,3 +127,26 @@ def test_clickhouse_dsn_password_is_percent_decoded():
         "password": sample,
         "database": "gallery",
     }
+
+
+def test_clickhouse_client_has_no_session(monkeypatch):
+    """The shared client must not use a ClickHouse session (sessions reject concurrent queries)."""
+    import sys
+    import types
+
+    from app.analytics import Analytics
+
+    seen = {}
+
+    class FakeClient:
+        def command(self, sql):
+            return None
+
+    def get_client(**kwargs):
+        seen.update(kwargs)
+        return FakeClient()
+
+    monkeypatch.setitem(sys.modules, "clickhouse_connect", types.SimpleNamespace(get_client=get_client))
+    a = Analytics("clickhouse://analytics:x@ch.local:8123/gallery", owner="test")
+    assert a.enabled
+    assert seen["autogenerate_session_id"] is False

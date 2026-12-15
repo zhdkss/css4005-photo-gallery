@@ -1,13 +1,13 @@
-AWS Cost Explorer (get-cost-and-usage), 2026-12-01 .. 2026-12-05, UnblendedCost, USD, generated 2026-12-05T18:47Z
-Cost Explorer data lags by up to 24 h; the current day is an estimate.
+# 2026-12-15T16:19:23Z  aws budgets describe-budgets / describe-notifications-for-budget
+ci-dias-abris-5261-monthly-25usd	25.0	USD	MONTHLY	0.0
+ACTUAL	GREATER_THAN	100.0
+ACTUAL	GREATER_THAN	50.0
+ACTUAL	GREATER_THAN	80.0
+FORECASTED	GREATER_THAN	100.0
+subscriber: SNS
 
-2026-12-01      0.00  (estimated)
-2026-12-02      0.00  (estimated)
-2026-12-03      0.00  (estimated)
-2026-12-04      0.00  (estimated)
-2026-12-05      0.00  (estimated)
+# aws ce get-cost-and-usage 2026-12-01..2026-12-16, DAILY, UnblendedCost (Cost Explorer data lags up to 24 h)
+2026-12-01	0	True
+# forecast to month end
 
-month to date: 0.00 USD   (variant budget: 25 USD/month)
-
-
-forecast rest of month: 0.08 USD
+aws: [ERROR]: An error occurred (DataUnavailableException) when calling the GetCostForecast operation: Insufficient amount of historical data for accountId: 268895852337.

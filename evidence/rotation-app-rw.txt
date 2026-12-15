@@ -1,10 +1,11 @@
-# app_rw password rotation, 2026-12-10T23:13:44Z (UTC) — scripts/rotate-app-rw.sh while scripts/drills/probe.sh polls /readyz
+# app_rw password rotation, 2026-12-15T15:40:09Z (UTC) — scripts/rotate-app-rw.sh while scripts/drills/probe.sh polls /readyz
+# (attempt 1 at 15:29 UTC stopped at step 2: mysqld on the primary was OOM-killed — rotation-app-rw-attempt1.txt; swap added, see REPORT §10)
 $ aws ssm get-parameter --name /ci-dias-abris-5261/db/app_rw --query 'Parameter.[Version,LastModifiedDate]'   # before (value not printed)
-1	2026-12-11T04:02:00.444000+05:00
+1	2026-12-15T18:36:59.851000+05:00
 $ scripts/kctl.sh -n photo-gallery get pods   # before
-NAME                             READY   STATUS    RESTARTS   AGE
-photo-gallery-6d96f48c76-8kptz   1/1     Running   0          2m3s
-photo-gallery-6d96f48c76-qs944   1/1     Running   0          2m3s
+NAME                            READY   STATUS    RESTARTS   AGE
+photo-gallery-d6c764744-flmdx   1/1     Running   0          15m
+photo-gallery-d6c764744-psrrw   1/1     Running   0          21m
 
 $ scripts/rotate-app-rw.sh
 [1/4] pending password stored in SSM
@@ -13,41 +14,10 @@ dual-password active
 [2/4] primary accepts old and new password
 secret/photo-gallery-secrets configured
 secret/grafana-admin configured
-secrets synced 2026-12-10T23:15:07+00:00
+secrets synced 2026-12-15T15:41:37+00:00
 deployment.apps/photo-gallery restarted
-Waiting for deployment "photo-gallery" rollout to finish: 0 out of 2 new replicas have been updated...
-Waiting for deployment "photo-gallery" rollout to finish: 1 out of 2 new replicas have been updated...
-
-error: timed out waiting for the condition
-failed to run commands: exit status 1
-SSM command 52a5d7a9-e3b0-4f76-a896-f6ca69f1d8b4 on k3s-server (i-0e98b298ee3e021c0) finished: Failed
-exit=0
-$ aws ssm get-parameter --name /ci-dias-abris-5261/db/app_rw --query 'Parameter.[Version,LastModifiedDate]'   # after
-2	2026-12-11T04:14:49.417000+05:00
-$ aws ssm get-parameter --name /ci-dias-abris-5261/db/app_rw_pending   # removed after DISCARD OLD PASSWORD
-$ scripts/kctl.sh -n photo-gallery get pods   # after: new pods
-NAME                             READY   STATUS             RESTARTS      AGE
-photo-gallery-6d96f48c76-8kptz   1/1     Running            0             7m39s
-photo-gallery-6d96f48c76-qs944   1/1     Running            0             7m39s
-photo-gallery-754d47dffc-t9cs6   0/1     CrashLoopBackOff   5 (61s ago)   4m24s
-
-$ curl -s $ALB/readyz
-{"ready":true,"checks":{"db":true,"storage":true}}
-probe: 205 requests, 0 failed, longest outage 0s
-
-# Step 3 failed above: the new pod crash-looped with an empty SECRET_KEY. Cause: sync-secrets.sh, started
-# through SSM Run Command, wrote 0-byte files ('aws ... > file' from the snap CLI under the snap SSM agent,
-# exit code 0). The old pods kept serving with the old password (dual password), probe: 0 failed.
-# Fix (also in scripts/userdata/k3s-server.sh.tftpl): read each value into a variable, abort on empty.
-# Finishing the rotation by hand, 2026-12-10T23:21:43Z:
-$ install fixed /usr/local/sbin/sync-secrets.sh; sync-secrets.sh; kubectl rollout restart + status
-secret/photo-gallery-secrets configured
-secret/grafana-admin configured
-secrets synced 2026-12-10T23:21:57+00:00
-CLICKHOUSE_URL 152 bytes(b64)
-DB_PASSWORD 32 bytes(b64)
-SECRET_KEY 64 bytes(b64)
-deployment.apps/photo-gallery restarted
+Waiting for deployment spec update to be observed...
+Waiting for deployment spec update to be observed...
 Waiting for deployment "photo-gallery" rollout to finish: 0 out of 2 new replicas have been updated...
 Waiting for deployment "photo-gallery" rollout to finish: 1 out of 2 new replicas have been updated...
 Waiting for deployment "photo-gallery" rollout to finish: 1 out of 2 new replicas have been updated...
@@ -56,18 +26,19 @@ Waiting for deployment "photo-gallery" rollout to finish: 1 old replicas are pen
 Waiting for deployment "photo-gallery" rollout to finish: 1 old replicas are pending termination...
 deployment "photo-gallery" successfully rolled out
 
-$ [4/4] ALTER USER app_rw DISCARD OLD PASSWORD; aws ssm delete-parameter app_rw_pending
+[3/4] pods restarted with the new password (rolling, maxUnavailable=0)
 old password discarded
-app_rw	10.80.10.0/255.255.254.0	0
-pending parameter deleted
-rotation complete 2026-12-10T23:23:02Z
-$ aws ssm get-parameter --name /ci-dias-abris-5261/db/app_rw --query Parameter.[Version,LastModifiedDate]
-2	2026-12-11T04:14:49.417000+05:00
-$ scripts/kctl.sh -n photo-gallery get pods
-NAME                             READY   STATUS    RESTARTS   AGE
-photo-gallery-7844544994-5kgnk   1/1     Running   0          68s
-photo-gallery-7844544994-qsm69   1/1     Running   0          76s
 
-$ curl -s $ALB/readyz
+[4/4] rotation complete 2026-12-15T20:42:29+05:00
+$ aws ssm get-parameter --name /ci-dias-abris-5261/db/app_rw ...   # after
+2	2026-12-15T20:41:10.256000+05:00
+$ aws ssm get-parameter --name /ci-dias-abris-5261/db/app_rw_pending
+ParameterNotFound
+$ scripts/kctl.sh -n photo-gallery get pods   # after
+NAME                            READY   STATUS    RESTARTS   AGE
+photo-gallery-95b9669bf-p7fxr   1/1     Running   0          4m17s
+photo-gallery-95b9669bf-r4cqj   1/1     Running   0          4m9s
+
+$ curl -sk $URL/readyz
 {"ready":true,"checks":{"db":true,"storage":true}}
-probe: 44 requests, 0 failed, longest outage 0s
+# probe of /readyz during the rotation: probe: 137 requests, 0 failed, longest outage 0s

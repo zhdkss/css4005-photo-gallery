@@ -1,20 +1,37 @@
-$ deploy-app.sh --undo   (2026-12-05T15:04:02Z)
-deployment.apps/photo-gallery rolled back
-Waiting for deployment "photo-gallery" rollout to finish: 0 out of 2 new replicas have been updated...
-Waiting for deployment "photo-gallery" rollout to finish: 1 out of 2 new replicas have been updated...
-Waiting for deployment "photo-gallery" rollout to finish: 1 out of 2 new replicas have been updated...
-Waiting for deployment "photo-gallery" rollout to finish: 1 out of 2 new replicas have been updated...
-Waiting for deployment "photo-gallery" rollout to finish: 1 old replicas are pending termination...
-Waiting for deployment "photo-gallery" rollout to finish: 1 old replicas are pending termination...
-deployment "photo-gallery" successfully rolled out
-REVISION  CHANGE-CAUSE
-1         deploy db7bb76ac3fd594dcdb379cb447ca238221c9bee
-3         deploy 7e29a496d7718cd8003a0dba1f3927b548ef5ef0
-4         deploy db7bb76ac3fd594dcdb379cb447ca238221c9bee
+GitHub Actions workflow 'rollback' (workflow_dispatch, git_sha=a01548b8dc2f73af7c34a6d45f04706df0b376ce), run 49586258749 — https://github.com/zhdkss/css4005-photo-gallery/actions/runs/49586258749
 
-NAME                             READY   STATUS        RESTARTS   AGE     IP           NODE              NOMINATED NODE   READINESS GATES
-photo-gallery-756f67b96b-2fs54   1/1     Running       0          16s     10.42.1.13   ip-10-80-11-216   <none>           <none>
-photo-gallery-756f67b96b-7bb62   1/1     Running       0          8s      10.42.2.8    ip-10-80-10-171   <none>           <none>
-photo-gallery-c54c4bcb8-pvxf9    1/1     Terminating   0          2m13s   10.42.1.12   ip-10-80-11-216   <none>           <none>
-photo-gallery-c54c4bcb8-zjlw6    1/1     Terminating   0          2m3s    10.42.2.7    ip-10-80-10-171   <none>           <none>
+2026-12-15T16:13:20.2713588Z Assuming role with OIDC
+2026-12-15T16:13:20.9261632Z Authenticated as assumedRoleId <id>:GitHubActions
+2026-12-15T16:14:04.6601441Z secret/ecr-pull configured
+2026-12-15T16:14:04.6603050Z deployment.apps/photo-gallery configured
+2026-12-15T16:14:04.6603420Z poddisruptionbudget.policy/photo-gallery configured
+2026-12-15T16:14:04.6605395Z deployment.apps/photo-gallery annotated
+2026-12-15T16:14:04.6605983Z Waiting for deployment "photo-gallery" rollout to finish: 1 out of 2 new replicas have been updated...
+2026-12-15T16:14:04.6607016Z Waiting for deployment "photo-gallery" rollout to finish: 1 out of 2 new replicas have been updated...
+2026-12-15T16:14:04.6607772Z Waiting for deployment "photo-gallery" rollout to finish: 1 out of 2 new replicas have been updated...
+2026-12-15T16:14:04.6608527Z Waiting for deployment "photo-gallery" rollout to finish: 1 old replicas are pending termination...
+2026-12-15T16:14:04.6609215Z Waiting for deployment "photo-gallery" rollout to finish: 1 old replicas are pending termination...
+2026-12-15T16:14:04.6609803Z deployment "photo-gallery" successfully rolled out
 
+$ curl -sk $URL/info   # after
+{"app":"Photo Gallery","owner":"Dias Abris (S23067703)","version":"a01548b8dc2f73af7c34a6d45f04706df0b376ce","git_sha":"a01548b8dc2f73af7c34a6d45f04706df0b376ce","hostname":"photo-gallery-745c9cf988-nb5k5","db_engine":"mysql","storage_backend":"s3","analytics":true}
+
+# probe (/api/items every 0.5 s from my machine): probe: 86 requests, 7 failed, longest outage 6.0s
+# the 7 failures are curl timeouts (3 s) between 16:15:47 and 16:16:23 UTC, ~90 s AFTER the rollout finished;
+# none of them reached the ALB — its access log for that window has only 200s served in <= 12 ms:
+  2026-12-15T16:15:41.456214Z target=10.80.10.13:30080 processing=0.010 status=200
+  2026-12-15T16:15:43.568620Z target=10.80.11.230:30080 processing=0.009 status=200
+  2026-12-15T16:15:47.276106Z target=10.80.11.230:30080 processing=0.009 status=200
+  2026-12-15T16:15:53.144229Z target=10.80.10.13:30080 processing=0.009 status=200
+  2026-12-15T16:15:56.092693Z target=10.80.10.13:30080 processing=0.009 status=200
+  2026-12-15T16:16:00.215931Z target=10.80.11.230:30080 processing=0.009 status=200
+  2026-12-15T16:16:02.736934Z target=10.80.10.13:30080 processing=0.012 status=200
+  2026-12-15T16:16:06.198797Z target=10.80.11.230:30080 processing=0.011 status=200
+  2026-12-15T16:16:09.635540Z target=10.80.11.230:30080 processing=0.010 status=200
+  2026-12-15T16:16:12.417597Z target=10.80.11.230:30080 processing=0.011 status=200
+  2026-12-15T16:16:14.767254Z target=10.80.10.13:30080 processing=0.008 status=200
+  2026-12-15T16:16:17.114304Z target=10.80.11.230:30080 processing=0.009 status=200
+  2026-12-15T16:16:19.434041Z target=10.80.10.13:30080 processing=0.008 status=200
+  2026-12-15T16:16:23.279105Z target=10.80.10.13:30080 processing=0.010 status=200
+  2026-12-15T16:16:25.714620Z target=10.80.11.230:30080 processing=0.009 status=200
+# => packet loss on the path from Central Asia to Sydney, not the deploy.

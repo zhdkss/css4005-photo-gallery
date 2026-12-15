@@ -1,0 +1,37 @@
+# First live IAM check, 2026-12-15T16:04:59Z — roles still had AmazonSSMManagedInstanceCore attached
+# (same commands as iam-denied.txt; denied lines shortened)
+
+## role ci-dias-abris-5261-role-node (k3s server instance profile)
+$ aws ssm get-parameter --with-decryption --name /ci-dias-abris-5261/db/app_rw --query Parameter.Version
+ALLOWED
+$ aws ssm get-parameter --with-decryption --name /ci-dias-abris-5261/db/admin
+ALLOWED                      <-- not in the node policy's ReadOwnAppSecrets list
+$ aws ssm get-parameter --with-decryption --name /ci-dias-abris-5261/db/repl
+ALLOWED                      <-- not in the node policy's ReadOwnAppSecrets list
+$ aws s3 ls s3://ci-dias-abris-5261-photos-syd/items/ --page-size 1
+ALLOWED
+$ aws s3 ls s3://ci-dias-abris-5261-photos-syd/backups/mysql/
+AccessDenied: not authorized to perform s3:ListBucket ... because no identity-based policy allows the s3:ListBucket action
+$ aws s3 cp s3://ci-dias-abris-5261-logs-syd/alb/x /dev/null
+403 Forbidden
+$ aws ec2 describe-instances
+UnauthorizedOperation ... because no identity-based policy allows the ec2:DescribeInstances action
+$ aws iam list-users
+AccessDenied ... because no identity-based policy allows the iam:ListUsers action
+
+## role ci-dias-abris-5261-role-db (mysql-replica instance profile)
+$ aws s3 ls s3://ci-dias-abris-5261-photos-syd/backups/mysql/ --page-size 1
+ALLOWED
+$ aws s3 ls s3://ci-dias-abris-5261-photos-syd/items/
+AccessDenied ... because no identity-based policy allows the s3:ListBucket action
+$ aws ssm get-parameter --with-decryption --name /ci-dias-abris-5261/app/secret_key
+ALLOWED                      <-- not in the db policy's ReadDbSecrets list
+$ aws ecr describe-repositories
+AccessDeniedException ... because no identity-based policy allows the ecr:DescribeRepositories action
+$ aws cloudwatch put-metric-data --namespace ci-dias-abris-5261/MySQL --metric-name DrillTest --value 1
+ALLOWED
+$ aws cloudwatch put-metric-data --namespace Other/Namespace --metric-name DrillTest --value 1
+AccessDenied ... because no identity-based policy allows the cloudwatch:PutMetricData action
+
+# Cause: AmazonSSMManagedInstanceCore contains ssm:GetParameter and ssm:GetParameters on Resource "*",
+# and the AWS-managed aws/ssm key decrypts for any principal of the account through SSM.

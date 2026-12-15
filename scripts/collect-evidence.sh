@@ -84,8 +84,10 @@ if want storage; then
       echo "### aws s3api $c --bucket $B"; aws s3api $c --bucket "$B" --output json | tr -d '\r'
     done
   } > $E/storage-s3.txt
-  aws ec2 describe-snapshots --owner-ids self --filters Name=tag:Project,Values=$PREFIX \
-    --query 'Snapshots[].[StartTime,SnapshotId,VolumeId,State,Tags[?Key==`Source`]|[0].Value]' --output table | tr -d '\r' > $E/snapshots.txt
+  { aws dlm get-lifecycle-policies --query 'Policies[].[PolicyId,Description,State]' --output text
+    aws ec2 describe-snapshots --owner-ids self --filters Name=tag:Project,Values=$PREFIX \
+      --query 'sort_by(Snapshots,&StartTime)[].[StartTime,SnapshotId,VolumeId,State,Tags[?Key==`Name`]|[0].Value,Tags[?Key==`SnapshotCreator`]|[0].Value,Tags[?Key==`aws:dlm:expirationTime`]|[0].Value]' --output table
+  } | tr -d '\r' > $E/snapshots.txt
   aws s3 ls "s3://$B/backups/mysql/" --recursive | tr -d '\r' > $E/backups-s3.txt
 fi
 

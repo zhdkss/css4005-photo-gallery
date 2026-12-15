@@ -3,6 +3,6 @@
           Replica_SQL_Running: Yes
            Source_SSL_Allowed: Yes
         Seconds_Behind_Source: 0
-           Retrieved_Gtid_Set: 1db130ff-f88d-11f1-b96d-02fffe846c03:1-23
-            Executed_Gtid_Set: 1db130ff-f88d-11f1-b96d-02fffe846c03:1-23
+           Retrieved_Gtid_Set: 1db130ff-f88d-11f1-b96d-02fffe846c03:11851-11854
+            Executed_Gtid_Set: 1db130ff-f88d-11f1-b96d-02fffe846c03:1-11854,
                 Auto_Position: 1

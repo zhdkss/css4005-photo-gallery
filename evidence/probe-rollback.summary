@@ -1,1 +1,1 @@
-probe: 64 requests, 0 failed, longest outage 0s
+probe: 86 requests, 7 failed, longest outage 6.0s

@@ -47,7 +47,10 @@ class Analytics:
         try:
             import clickhouse_connect
 
-            self.client = clickhouse_connect.get_client(**parse_dsn(url))
+            # No HTTP session: the one client is shared by all request threads, and a ClickHouse
+            # session refuses concurrent queries (ProgrammingError) — under the k6 spike
+            # 1 830 of ~11 800 events were dropped that way before this setting.
+            self.client = clickhouse_connect.get_client(**parse_dsn(url), autogenerate_session_id=False)
             self.client.command(DDL)
             log.info("clickhouse analytics enabled")
         except Exception as exc:  # analytics must never take the app down

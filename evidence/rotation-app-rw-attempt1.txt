@@ -1,0 +1,24 @@
+# app_rw password rotation, 2026-12-15T15:29:29Z (UTC) — scripts/rotate-app-rw.sh while scripts/drills/probe.sh polls /readyz
+$ aws ssm get-parameter --name /ci-dias-abris-5261/db/app_rw --query 'Parameter.[Version,LastModifiedDate]'   # before (value not printed)
+1	2026-12-15T18:36:59.851000+05:00
+$ scripts/kctl.sh -n photo-gallery get pods   # before
+NAME                            READY   STATUS    RESTARTS   AGE
+photo-gallery-d6c764744-flmdx   1/1     Running   0          5m7s
+photo-gallery-d6c764744-psrrw   1/1     Running   0          10m
+
+$ scripts/rotate-app-rw.sh
+[1/4] pending password stored in SSM
+
+ERROR 2002 (HY000): Can't connect to local MySQL server through socket '/var/run/mysqld/mysqld.sock' (2)
+failed to run commands: exit status 1
+$ aws ssm get-parameter --name /ci-dias-abris-5261/db/app_rw ...   # after
+1	2026-12-15T18:36:59.851000+05:00
+$ aws ssm get-parameter --name /ci-dias-abris-5261/db/app_rw_pending
+$ scripts/kctl.sh -n photo-gallery get pods   # after
+NAME                            READY   STATUS    RESTARTS   AGE
+photo-gallery-d6c764744-flmdx   1/1     Running   0          9m42s
+photo-gallery-d6c764744-psrrw   1/1     Running   0          14m
+
+$ curl -sk $URL/readyz
+{"ready":true,"checks":{"db":true,"storage":true}}
+# probe of /readyz during the rotation: probe: 108 requests, 14 failed, longest outage 30.6s
