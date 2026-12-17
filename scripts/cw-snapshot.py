@@ -50,10 +50,13 @@ def slug(text):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--hours", type=float, default=3)
+    ap.add_argument("--start", help="absolute ISO start, e.g. 2026-12-15T14:00:00Z (overrides --hours)")
+    ap.add_argument("--end", default="P0D", help="absolute ISO end (with --start)")
     ap.add_argument("--out", default="evidence/screenshots")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    start = f"-PT{int(a.hours * 60)}M"
+    start = a.start or f"-PT{int(a.hours * 60)}M"
+    end = a.end if a.start else "P0D"
 
     body = json.loads(aws("cloudwatch", "get-dashboard", "--dashboard-name", f"{PREFIX}-platform")["DashboardBody"])
     for w in body["widgets"]:
@@ -61,8 +64,10 @@ def main():
             continue
         p = dict(w["properties"])
         p.pop("region", None)
-        p.update(start=start, end="P0D", width=900, height=400)
-        render(p, os.path.join(a.out, f"cw-{slug(p.get('title', 'widget'))}.png"))
+        title = p.get("title", "widget")
+        # the prefix in the picture itself, so every screenshot is labelled (report template rule)
+        p.update(start=start, end=end, width=900, height=400, title=f"{PREFIX} · {title}")
+        render(p, os.path.join(a.out, f"cw-{slug(title)}.png"))
 
     alarms = aws("cloudwatch", "describe-alarms", "--alarm-name-prefix", PREFIX)
     for al in alarms.get("MetricAlarms", []):
@@ -95,7 +100,7 @@ def main():
             "view": "timeSeries",
             "annotations": {"horizontal": [{"value": al["Threshold"], "label": "alarm threshold", "color": "#d62728"}]},
             "start": start,
-            "end": "P0D",
+            "end": end,
             "width": 900,
             "height": 300,
         }

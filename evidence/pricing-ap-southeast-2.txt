@@ -11,3 +11,5 @@ RDS db.t3.micro MySQL Multi-AZ per hour: 0.0520000000; gp2 Multi-AZ per GB-month
 
 # platform volumes (aws ec2 describe-volumes, tag Project=ci-dias-abris-5261): GB
 124
+NAT Gateway APS2-NatGateway-Hours per hour: 0.0590000000; APS2-NatGateway-Bytes per GB: 0.0590000000
+EKS APS2-AmazonEKS-Hours:perCluster per hour: 0.1000000000  (= $73/month per cluster, control plane only)

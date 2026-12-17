@@ -11,3 +11,11 @@ subscriber: SNS
 # forecast to month end
 
 aws: [ERROR]: An error occurred (DataUnavailableException) when calling the GetCostForecast operation: Insufficient amount of historical data for accountId: 268895852337.
+
+# Re-check 2026-12-16 08:01 UTC (~18.4 h after the apply)
+$ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-17 --granularity MONTHLY \
+      --metrics UnblendedCost UsageQuantity --group-by Type=DIMENSION,Key=RECORD_TYPE
+UnblendedCost 0 USD, UsageQuantity 0, Groups [], "Estimated": true     <- no usage records at all yet
+$ aws budgets describe-budgets  -> ci-dias-abris-5261-monthly-25usd  ActualSpend 0.0  (last updated 2026-12-15 13:37 UTC)
+Running since 2026-12-15 13:38-13:44 UTC: 4 x t3.small, 2 x t3.micro, 1 x t4g.micro (+ ALB, 3 IPv4, 124 GB gp3)
+Expected so far from the Sydney price table (REPORT §13): ~18.4 h x $0.214/h ~= $3.9, paid from promotional credits.

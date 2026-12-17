@@ -3,9 +3,49 @@
 # The in-cluster side (Prometheus/Grafana/Alertmanager, Fluent Bit) is in
 # k8s/platform/ and is installed by the k3s server at boot.
 
+# The topic is encrypted with a customer-managed key. It used to be the AWS-managed
+# alias/aws/sns key, but that key's policy cannot be changed and does not let the
+# CloudWatch and Budgets service principals use it: every alarm action was
+# "Failed to execute action" and no notification was ever delivered (found
+# 2026-12-17 in the alarm action history, REPORT section 10). A CMK costs $1/month.
+data "aws_caller_identity" "this" {}
+
+data "aws_iam_policy_document" "sns_key" {
+  statement {
+    sid       = "AccountAdmin"
+    actions   = ["kms:*"]
+    resources = ["*"]
+    principals {
+      type        = "AWS"
+      identifiers = ["arn:aws:iam::${data.aws_caller_identity.this.account_id}:root"]
+    }
+  }
+  statement {
+    sid       = "AlarmAndBudgetPublishers"
+    actions   = ["kms:Decrypt", "kms:GenerateDataKey*"]
+    resources = ["*"]
+    principals {
+      type        = "Service"
+      identifiers = ["cloudwatch.amazonaws.com", "budgets.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_kms_key" "sns" {
+  description             = "${var.prefix} SNS alerts topic"
+  enable_key_rotation     = true
+  deletion_window_in_days = 7
+  policy                  = data.aws_iam_policy_document.sns_key.json
+}
+
+resource "aws_kms_alias" "sns" {
+  name          = "alias/${var.prefix}-sns"
+  target_key_id = aws_kms_key.sns.key_id
+}
+
 resource "aws_sns_topic" "alerts" {
   name              = "${var.prefix}-alerts"
-  kms_master_key_id = "alias/aws/sns"
+  kms_master_key_id = aws_kms_key.sns.arn
 }
 
 resource "aws_sns_topic_subscription" "email" {
@@ -276,7 +316,8 @@ resource "aws_budgets_budget" "monthly" {
   }
 }
 
-# AWS Budgets must be allowed to publish to the (KMS-encrypted) topic.
+# AWS Budgets and CloudWatch must be allowed to publish to the (KMS-encrypted) topic;
+# they also need the key policy above.
 data "aws_iam_policy_document" "sns" {
   statement {
     sid       = "AllowBudgetsAndCloudWatch"

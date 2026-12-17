@@ -1,0 +1,10 @@
+# describe-alarm-history --history-item-type Action, collected 2026-12-17 13:49 UTC (times UTC+5).
+# Every alarm action of the 2026-12-15 drills FAILED: the topic used the AWS-managed key alias/aws/sns.
+2026-12-15T21:08:23.987000+05:00	ci-dias-abris-5261-5xx-above-5-per-min	Failed to execute action arn:aws:sns:ap-southeast-2:813049909530:ci-dias-abris-5261-alerts
+2026-12-15T21:04:23.992000+05:00	ci-dias-abris-5261-5xx-above-5-per-min	Failed to execute action arn:aws:sns:ap-southeast-2:813049909530:ci-dias-abris-5261-alerts
+2026-12-15T20:51:23.990000+05:00	ci-dias-abris-5261-5xx-above-5-per-min	Failed to execute action arn:aws:sns:ap-southeast-2:813049909530:ci-dias-abris-5261-alerts
+2026-12-15T20:50:24.005000+05:00	ci-dias-abris-5261-5xx-above-5-per-min	Failed to execute action arn:aws:sns:ap-southeast-2:813049909530:ci-dias-abris-5261-alerts
+2026-12-15T21:09:22.745000+05:00	ci-dias-abris-5261-unhealthy-targets	Failed to execute action arn:aws:sns:ap-southeast-2:813049909530:ci-dias-abris-5261-alerts
+2026-12-15T21:05:22.749000+05:00	ci-dias-abris-5261-unhealthy-targets	Failed to execute action arn:aws:sns:ap-southeast-2:813049909530:ci-dias-abris-5261-alerts
+2026-12-15T19:06:22.741000+05:00	ci-dias-abris-5261-unhealthy-targets	Failed to execute action arn:aws:sns:ap-southeast-2:813049909530:ci-dias-abris-5261-alerts
+2026-12-15T18:48:22.741000+05:00	ci-dias-abris-5261-unhealthy-targets	Failed to execute action arn:aws:sns:ap-southeast-2:813049909530:ci-dias-abris-5261-alerts

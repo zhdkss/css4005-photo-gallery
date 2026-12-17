@@ -1,1 +1,1 @@
-158
+163   (terraform state list | wc -l, 2026-12-17, incl. data sources; 158 before the SNS KMS key + e-mail subscription)

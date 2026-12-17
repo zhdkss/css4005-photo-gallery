@@ -1,0 +1,31 @@
+# Alarm notification fix and delivery test, 2026-12-17 (times UTC unless +05:00)
+
+## 1. Finding
+describe-alarm-history --history-item-type Action showed "Failed to execute action arn:aws:sns:...:ci-dias-abris-5261-alerts"
+for every state change of the 2026-12-15 drills (evidence/alarm-actions-before-kms-fix.txt).
+Cause: the topic was encrypted with the AWS-managed key alias/aws/sns; its key policy cannot be edited and does not allow
+the cloudwatch.amazonaws.com / budgets.amazonaws.com principals to use it, so CloudWatch could not publish.
+
+## 2. Fix (terraform/modules/monitoring/main.tf, applied 13:52 UTC)
+aws_kms_key.sns (alias/ci-dias-abris-5261-sns, rotation on) with a key policy allowing kms:Decrypt + kms:GenerateDataKey*
+for cloudwatch.amazonaws.com and budgets.amazonaws.com; aws_sns_topic.alerts now uses it.
+E-mail subscription created from TF_VAR_alert_email (address not stored in git):
+  email	arn:aws:sns:ap-southeast-2:813049909530:ci-dias-abris-5261-alerts:bb10b3ab-529b-45c0-9af0-40d59ac773bc   (confirmed: PendingConfirmation=false)
+  topic KmsMasterKeyId: arn:aws:kms:ap-southeast-2:813049909530:key/7a93b02b-6e63-4bdf-af93-3dc0ca19d4d1
+
+## 3. Attempted real-traffic drill without the cluster (13:54-13:57 UTC), stopped
+Health check path switched to /drill-does-not-exist: the ALB "fails open" when every target is unhealthy and keeps
+routing to all of them, so the site kept answering 200 and no 5xx were produced. Health check restored to /readyz,
+both targets healthy again at 13:58. (The real-traffic alarm drill of 2026-12-15, evidence/alarm-drill.txt, already shows
+both alarms going ALARM -> OK; the scale-to-0 version could not be re-run because SSM Run Command is denied since 2026-12-17.)
+
+## 4. Delivery test with the documented CloudWatch method
+$ aws cloudwatch set-alarm-state --alarm-name ci-dias-abris-5261-5xx-above-5-per-min --state-value ALARM \
+      --state-reason "Notification delivery test after the SNS KMS key fix"
+$ aws cloudwatch describe-alarm-history --alarm-name ci-dias-abris-5261-5xx-above-5-per-min --max-records 4
+2026-12-17T18:59:10.668000+05:00	Action	Successfully executed action arn:aws:sns:ap-southeast-2:813049909530:ci-dias-abris-5261-alerts
+2026-12-17T18:59:10.632000+05:00	StateUpdate	Alarm updated from ALARM to OK
+2026-12-17T18:58:11.039000+05:00	Action	Successfully executed action arn:aws:sns:ap-southeast-2:813049909530:ci-dias-abris-5261-alerts
+2026-12-17T18:58:10.979000+05:00	StateUpdate	Alarm updated from OK to ALARM
+
+Result: ALARM e-mail and OK e-mail delivered (the alarm re-evaluated to OK on the next minute from real metrics).

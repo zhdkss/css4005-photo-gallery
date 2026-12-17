@@ -5,24 +5,24 @@
 
 ## Context
 App and DB subnets are private and need outbound internet for apt, get.k3s.io,
-ECR, SSM and CloudWatch. A NAT Gateway costs $0.045/h + $0.045/GB: **$33/month
-each**, $66 for one per AZ — over the whole budget.
+ECR, SSM and CloudWatch. A NAT Gateway in ap-southeast-2 costs $0.059/h + $0.059/GB: **$43/month
+each**, $86 for one per AZ — well over the whole $25 budget (prices: evidence/pricing-ap-southeast-2.txt).
 
 ## Decision
-- One **NAT instance** (`ci-dias-abris-5261-nat`, t4g.micro — the smallest Free-plan-eligible Graviton type; t4g.nano in the development account —, Amazon Linux 2023, iptables
+- One **NAT instance** (`ci-dias-abris-5261-nat`, t4g.micro — the smallest Free-plan-eligible Graviton type (t4g.nano in the development account), Amazon Linux 2023, iptables
   MASQUERADE, `source_dest_check = false`) in public subnet AZ a, used by one private route table.
 - A free **S3 gateway endpoint** so backups, attachments and bootstrap files bypass the NAT.
 
 ## Alternatives considered
 | Option | Monthly | Trade-off |
 |---|---|---|
-| NAT Gateway per AZ | ~$66 | AZ-independent egress, managed; unaffordable |
-| One NAT Gateway | ~$33 | managed, still over budget alone |
-| **NAT instance (chosen)** | ~$3 + $3.6 IPv4 | we patch it; single point of failure for egress |
-| No NAT, public IPs on every VM | ~$3.6/VM | violates "private app/db tiers" |
+| NAT Gateway per AZ | ~$86 | AZ-independent egress, managed; unaffordable |
+| One NAT Gateway | ~$43 | managed, still over budget alone |
+| **NAT instance (chosen)** | ~$7.7 + $3.65 IPv4 | we patch it; single point of failure for egress |
+| No NAT, public IPs on every VM | ~$3.65/VM | violates "private app/db tiers" |
 
 ## Consequences
-- (+) ~$6.6/month instead of $33–66.
+- (+) ~$11.4/month instead of $43–86.
 - (−) Egress SPOF in AZ a. If AZ a is lost, private VMs in AZ b lose *outbound*
   internet, but **serving traffic is not affected** (ALB -> nodes -> DB is all inside the VPC,
   S3 goes through the endpoint). New nodes could not install k3s until the NAT is back.

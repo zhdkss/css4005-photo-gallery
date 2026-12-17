@@ -4,10 +4,13 @@
 - Variant field: `cluster = managed-k8s-if-credits`, `monthly_budget_usd = 25`
 
 ## Context
-The variant allows a managed cluster *if the account has the credits*. EKS charges
-$0.10/h for the control plane alone: **$73/month**, three times the $25 budget cap,
-before any node, load balancer or NAT. The assignment FAQ says: no credits ->
-build `k3s-on-autoscaled-vms` and explain why in an ADR.
+The variant allows a managed cluster *if the account has the credits*. The project was developed in an
+AWS Academy Learner Lab (no EKS budget) and runs in my own account, which has $100 of promotional credits.
+EKS charges $0.10/h for the control plane alone: **$73/month**, about three times the variant's
+**$25 monthly budget cap**, before any node, load balancer or NAT; the credits would be gone in about a month
+and the budget alert would fire in the first week. The credits exist, but the budget cap is a hard limit of the
+variant, so a managed control plane does not fit. The assignment FAQ allows `k3s-on-autoscaled-vms`
+in that case if the reason is explained in an ADR.
 
 ## Decision
 Build `k3s-on-autoscaled-vms`:
