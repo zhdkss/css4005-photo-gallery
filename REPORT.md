@@ -832,6 +832,24 @@ the real figure.
 Re-checked on 2026-12-16 08:01 UTC, 18 h after the apply: Cost Explorer still has **no usage records at all** (usage quantity 0),
 so the expected figure is the price table: 18.4 h × $0.214 ≈ **$3.9**, paid from the promotional credits.
 
+Re-checked on **2026-12-17 15:30 UTC**, when Cost Explorer had caught up (`RECORD_TYPE` and `USAGE_TYPE` breakdowns in
+[cost-explorer.txt](evidence/cost-explorer.txt)). The account is shared with my DevOps course project (`dv-dias-abris-7316-*`,
+its own VPC), and the `Project` cost-allocation tag was never activated, so the project's share is attributed by usage type:
+
+| 2026-12-01 … 12-17 (Cost Explorer, Usage records) | Account | ci-dias-abris-5261 |
+|---|---|---|
+| 12-15 (from 13:38 UTC) | $4.81 | ≈ $2.34 |
+| 12-16 (full day) | $10.74 | ≈ $5.23 |
+| 12-17 (partial, Cost Explorer lags) | $1.87 | ≈ $0.87 |
+| **Gross usage** | **$17.43** | **≈ $8.44** |
+| Promotional credits | −$17.43 | |
+| **Billed** | **$0.00** | |
+
+Attribution: t3/t4g instance hours are this project's only; the m7i-flex instance, the NAT Gateway and Secrets Manager are the
+DevOps project's; the two ALBs and the six public IPv4 addresses (3 + 3) are split in half; EBS by volume size (124 of 164 GB);
+the rest (S3 requests, snapshots, CloudWatch, ECR) is counted as this project's, so the share is an upper bound. A full day is
+**≈ $5.23 ≈ $0.218/h**, within 2 % of the $0.214/h price table, so the window to 2026-12-19 stays at **≈ $23 < $25**.
+
 **AWS Pricing Calculator** ([pricing-calculator.jpg](evidence/screenshots/pricing-calculator.jpg), done on 2026-12-09 for the
 development region **us-east-1**): the six priced rows of the us-east-1 version of this table were entered one by one and the
 calculator returned exactly the same figures (t3.small ×4 60.74, t3.micro ×2 15.18, t4g.nano 3.07, ALB 22.27, EBS 124 GB 9.92,

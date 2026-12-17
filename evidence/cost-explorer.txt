@@ -19,3 +19,43 @@ UnblendedCost 0 USD, UsageQuantity 0, Groups [], "Estimated": true     <- no usa
 $ aws budgets describe-budgets  -> ci-dias-abris-5261-monthly-25usd  ActualSpend 0.0  (last updated 2026-12-15 13:37 UTC)
 Running since 2026-12-15 13:38-13:44 UTC: 4 x t3.small, 2 x t3.micro, 1 x t4g.micro (+ ALB, 3 IPv4, 124 GB gp3)
 Expected so far from the Sydney price table (REPORT §13): ~18.4 h x $0.214/h ~= $3.9, paid from promotional credits.
+
+# Re-check 2026-12-17 ~15:30 UTC (Cost Explorer has caught up)
+# Note: 268895852337 in the forecast error above is the AWS Organizations management account of this account (o-1l520r7n1f);
+#       the platform runs in member account 813049909530.
+$ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-18 --granularity MONTHLY --metrics UnblendedCost --group-by Type=DIMENSION,Key=RECORD_TYPE
+Credit	-17.4250454591
+Tax	0
+Usage	17.4250454487
+
+$ ... DAILY, filter RECORD_TYPE=Usage
+2026-12-14	0
+2026-12-15	4.8061139532
+2026-12-16	10.7449008937
+2026-12-17	1.8740306018
+
+$ ... 2026-12-16 (full day), filter RECORD_TYPE=Usage, group by USAGE_TYPE  (usage type, quantity, USD)
+APS2-BoxUsage:m7i-flex.large	24	2.8728
+APS2-BoxUsage:t3.small	96	2.5344
+APS2-NatGateway-Hours	24	1.416
+APS2-LoadBalancerUsage	48	1.2096
+APS2-PublicIPv4:InUseAddress	144	0.72
+APS2-BoxUsage:t3.micro	48	0.6336
+APS2-EBS:VolumeUsage.gp3	5.2903225776	0.507870972
+APS2-Requests-Tier1	69370	0.381535
+APS2-BoxUsage:t4g.micro	24	0.2544
+APS2-AWSSecretsManager-Secrets	0.2903224754	0.116128992
+USE1-APIRequest	4	0.04
+APS2-NatGateway-Bytes	0.3378389132	0.0199324959
+APS2-DataTransfer-Regional-Bytes	1.933726449	0.0193372647
+APS2-Requests-Tier2	34560	0.0152064
+APS2-TimedStorage-ByteHrs	0.0209007277	0.001914391
+APS2-EBS:SnapshotUsage	0.0269939465	0.0014846677
+
+# Attribution to ci-dias-abris-5261 (REPORT.md §13): t3.small/t3.micro/t4g.micro = this project; m7i-flex, NatGateway, SecretsManager = DevOps project;
+# LoadBalancerUsage/LCU/PublicIPv4 split 1/2 (2 ALBs, 3+3 IPv4); EBS 124/164 GB; everything else counted as this project (upper bound).
+date        project  devops  account
+2026-12-15  2.34     2.47    4.81
+2026-12-16  5.23     5.51    10.74
+2026-12-17  0.87     1.01    1.87   (partial)
+total       8.44     8.99    17.43  gross; credits -17.43; billed 0.00

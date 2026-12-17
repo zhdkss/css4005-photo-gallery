@@ -17,6 +17,9 @@ Git Bash in the repository root, Docker Desktop running, AWS Session Manager plu
    ```bash
    scripts/kctl.sh get nodes; curl -sk "$(scripts/alb-url.sh)/readyz"
    ```
+   If `kctl.sh` / `ssm-run.sh` stop with `AccessDenied` (Run Command refused for the console session since
+   2026-12-17, open finding in REPORT §10), use Session Manager instead, which still works:
+   `aws ssm start-session --target <k3s-server instance id>`, then `sudo -i` and plain `kubectl …`.
 3. Only if it was destroyed — platform and app (apply ≈ 4 min, nodes ≈ 2 min, deploy ≈ 3 min):
    ```bash
    terraform -chdir=terraform/envs/prod apply -auto-approve
